@@ -7,6 +7,7 @@
 - Add Sentry Crash Reporter download to plugin settings on Windows ([#1740](https://github.com/getsentry/sentry-unreal/pull/1740))
 - Add engine branch, changelist and promoted build flag to the default `Unreal Engine` context and promote them to tags ([#1741](https://github.com/getsentry/sentry-unreal/pull/1741))
 - Narrow Android keep rules for the Java SDK ([#1735](https://github.com/getsentry/sentry-unreal/pull/1735))
+- Add crash handler executables download to plugin settings on Windows ([#1744](https://github.com/getsentry/sentry-unreal/pull/1744))
 
 ### Dependencies
 
