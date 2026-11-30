@@ -617,6 +617,7 @@ void FGenericPlatformSentrySubsystem::AttachStackTrace(sentry_value_t target)
 
 FGenericPlatformSentrySubsystem::FGenericPlatformSentrySubsystem()
 	: bUseNativeBackend(false)
+	, bCrashHandlerMissing(false)
 	, beforeSend(nullptr)
 	, beforeSendFeedback(nullptr)
 	, beforeBreadcrumb(nullptr)
@@ -639,6 +640,7 @@ FGenericPlatformSentrySubsystem::FGenericPlatformSentrySubsystem()
 void FGenericPlatformSentrySubsystem::InitWithSettings(const USentrySettings* settings, const FSentryCallbackHandlers& callbackHandlers)
 {
 	bUseNativeBackend = settings->UseNativeBackend;
+	bCrashHandlerMissing = false;
 
 	beforeSend = callbackHandlers.BeforeSendHandler;
 	beforeSendFeedback = callbackHandlers.BeforeSendFeedbackHandler;

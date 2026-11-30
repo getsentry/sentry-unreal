@@ -64,8 +64,9 @@ void FWindowsSentrySubsystem::ConfigureHandlerPath(sentry_options_t* Options)
 
 	if (!FPaths::FileExists(HandlerPath))
 	{
-		UE_LOG(LogSentrySdk, Warning, TEXT("Crash handler executable couldn't be found at: %s. Crash capturing is disabled."), *HandlerPath);
+		UE_LOG(LogSentrySdk, Warning, TEXT("Crash handler executable couldn't be found at: %s. Sentry crash capturing is disabled and Unreal Engine's default crash handling stays active."), *HandlerPath);
 		sentry_options_set_backend(Options, nullptr);
+		bCrashHandlerMissing = true;
 		return;
 	}
 
