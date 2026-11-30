@@ -64,7 +64,8 @@ void FWindowsSentrySubsystem::ConfigureHandlerPath(sentry_options_t* Options)
 
 	if (!FPaths::FileExists(HandlerPath))
 	{
-		UE_LOG(LogSentrySdk, Error, TEXT("Crash handler executable couldn't be found at: %s"), *HandlerPath);
+		UE_LOG(LogSentrySdk, Warning, TEXT("Crash handler executable couldn't be found at: %s. Crash capturing is disabled."), *HandlerPath);
+		sentry_options_set_backend(Options, nullptr);
 		return;
 	}
 

@@ -157,16 +157,27 @@ public class Sentry : ModuleRules
 
 			PublicAdditionalLibraries.Add(Path.Combine(PlatformThirdPartyPath, Backend, "lib", "sentry.lib"));
 
+			string HandlerName = bUseNativeBackend ? "sentry-crash.exe" : "crashpad_handler.exe";
+			string HandlerSourcePath = Path.Combine(PlatformThirdPartyPath, Backend, "bin", HandlerName);
+
+			if (File.Exists(HandlerSourcePath))
+			{
+				RuntimeDependencies.Add(Path.Combine(PlatformBinariesPath, HandlerName), HandlerSourcePath);
+			}
+			else
+			{
+				ExternalDependencies.Add(HandlerSourcePath);
+				Console.WriteLine("Sentry crash handler executable is missing and won't be included in the build. Download it in Project Settings > Plugins > Sentry > Crash Handling.");
+			}
+
 			if (bUseNativeBackend)
 			{
-				RuntimeDependencies.Add(Path.Combine(PlatformBinariesPath, "sentry-crash.exe"), Path.Combine(PlatformThirdPartyPath, Backend, "bin", "sentry-crash.exe"));
 				RuntimeDependencies.Add(Path.Combine(PlatformBinariesPath, "sentry-wer.dll"), Path.Combine(PlatformThirdPartyPath, Backend, "bin", "sentry-wer.dll"));
 
 				PublicAdditionalLibraries.Add(Path.Combine(PlatformThirdPartyPath, Backend, "lib", "sentry-wer.lib"));
 			}
 			else
 			{
-				RuntimeDependencies.Add(Path.Combine(PlatformBinariesPath, "crashpad_handler.exe"), Path.Combine(PlatformThirdPartyPath, Backend, "bin", "crashpad_handler.exe"));
 				RuntimeDependencies.Add(Path.Combine(PlatformBinariesPath, "crashpad_wer.dll"), Path.Combine(PlatformThirdPartyPath, Backend, "bin", "crashpad_wer.dll"));
 
 				PublicAdditionalLibraries.Add(Path.Combine(PlatformThirdPartyPath, Backend, "lib", "crashpad_compat.lib"));

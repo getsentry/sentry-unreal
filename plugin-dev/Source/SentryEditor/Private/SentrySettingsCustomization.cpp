@@ -1,6 +1,7 @@
 // Copyright (c) 2025 Sentry. All Rights Reserved.
 
 #include "SentrySettingsCustomization.h"
+#include "SentryCrashHandlerDownloader.h"
 #include "SentryCrashReporterDownloader.h"
 #include "SentryModule.h"
 #include "SentrySettings.h"
@@ -52,6 +53,7 @@ void OnDocumentationLinkClicked(const FSlateHyperlinkRun::FMetadata& Metadata);
 FSentrySettingsCustomization::FSentrySettingsCustomization()
 	: CliDownloader(MakeShareable(new FSentrySymToolsDownloader()))
 	, CrashReporterDownloader(MakeShareable(new FSentryCrashReporterDownloader()))
+	, CrashHandlerDownloader(MakeShareable(new FSentryCrashHandlerDownloader()))
 	, IsCompilingLinuxBinaries(false)
 {
 }
@@ -70,6 +72,7 @@ void FSentrySettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Detail
 	SetCategoryOrder(DetailBuilder);
 
 	DrawGeneralNotice(DetailBuilder);
+	DrawCrashHandlerNotice(DetailBuilder);
 	DrawDebugSymbolsNotice(DetailBuilder);
 	DrawSentryCrashReporterSection(DetailBuilder);
 	DrawUnrealCrashReporterNotice(DetailBuilder);
@@ -181,6 +184,47 @@ void FSentrySettingsCustomization::DrawGeneralNotice(IDetailLayoutBuilder& Detai
 			];
 		// clang-format on
 	}
+#endif
+}
+
+void FSentrySettingsCustomization::DrawCrashHandlerNotice(IDetailLayoutBuilder& DetailBuilder)
+{
+#if PLATFORM_WINDOWS
+	IDetailCategoryBuilder& CrashHandlingCategory = DetailBuilder.EditCategory(TEXT("Crash Handling"));
+
+	TSharedRef<SWidget> CrashHandlerMissingWidget = MakeCrashHandlerStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
+		FText::FromString(TEXT("Crash handler executables are missing. Crash capturing is disabled.")), FText::FromString(TEXT("Download")));
+
+	TSharedRef<SWidget> CrashHandlerDownloadingWidget = MakeCrashHandlerStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
+		FText::FromString(TEXT("Downloading crash handler executables...")), FText());
+
+	TSharedRef<SWidget> CrashHandlerConfiguredWidget = MakeCrashHandlerStatusRow(FName(TEXT("SettingsEditor.GoodIcon")),
+		FText::FromString(TEXT("Crash handler executables are ready.")), FText::FromString(TEXT("Reload")));
+
+	// clang-format off
+	CrashHandlingCategory.AddCustomRow(FText::FromString(TEXT("Crash Handling")), false)
+		.WholeRowWidget
+		[
+			SNew(SBorder)
+			.Padding(8.0f)
+			[
+				SNew(SWidgetSwitcher)
+				.WidgetIndex(this, &FSentrySettingsCustomization::GetCrashHandlerStatusAsInt)
+				+SWidgetSwitcher::Slot()
+				[
+					CrashHandlerMissingWidget
+				]
+				+SWidgetSwitcher::Slot()
+				[
+					CrashHandlerDownloadingWidget
+				]
+				+SWidgetSwitcher::Slot()
+				[
+					CrashHandlerConfiguredWidget
+				]
+			]
+		];
+	// clang-format on
 #endif
 }
 
@@ -725,6 +769,79 @@ TSharedRef<SWidget> FSentrySettingsCustomization::MakeCrashReporterStatusRow(FNa
 	return Result;
 }
 
+TSharedRef<SWidget> FSentrySettingsCustomization::MakeCrashHandlerStatusRow(FName IconName, FText Message, FText ButtonMessage)
+{
+	// clang-format off
+	TSharedRef<SHorizontalBox> Result = SNew(SHorizontalBox)
+		+SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Center)
+		[
+			SNew(SImage)
+#if UE_VERSION_OLDER_THAN(5, 0, 0)
+			.Image(FEditorStyle::Get().GetBrush(IconName))
+#else
+			.Image(FAppStyle::Get().GetBrush(IconName))
+#endif
+		]
+
+		+SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.Padding(16.0f, 0.0f)
+		.VAlign(VAlign_Center)
+		[
+			SNew(STextBlock)
+			.ColorAndOpacity(FLinearColor::White)
+			.ShadowColorAndOpacity(FLinearColor::Black)
+			.ShadowOffset(FVector2D::UnitVector)
+			.Text(Message)
+		];
+	// clang-format on
+
+	if (!ButtonMessage.IsEmpty())
+	{
+		// clang-format off
+		Result->AddSlot()
+			.AutoWidth()
+			.VAlign(VAlign_Center)
+			[
+				SNew(SButton)
+				.OnClicked_Lambda([this]() -> FReply
+				{
+					if(CrashHandlerDownloader.IsValid() && CrashHandlerDownloader->GetStatus() != ESentryCrashHandlerStatus::Downloading)
+					{
+						CrashHandlerDownloader->Download([](bool Result)
+						{
+							FNotificationInfo Info(FText::FromString(Result
+								? TEXT("Crash handler executables were downloaded successfully.")
+								: TEXT("Crash handler executables download failed.")));
+							Info.ExpireDuration = 3.0f;
+							Info.bUseSuccessFailIcons = true;
+
+							TSharedPtr<SNotificationItem> EditorNotification = FSlateNotificationManager::Get().AddNotification(Info);
+							EditorNotification->SetCompletionState(Result ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
+
+							// The SDK resolves the crash handler path only during initialization, so the editor has to be restarted to pick up the downloaded executables
+							if (Result)
+							{
+								if (ISettingsEditorModule* SettingsEditorModule = FModuleManager::GetModulePtr<ISettingsEditorModule>("SettingsEditor"))
+								{
+									SettingsEditorModule->OnApplicationRestartRequired();
+								}
+							}
+						});
+					}
+
+					return FReply::Handled();
+				})
+				.Text(ButtonMessage)
+			];
+		// clang-format on
+	}
+
+	return Result;
+}
+
 void FSentrySettingsCustomization::UpdateProjectName()
 {
 	FString Value;
@@ -837,6 +954,16 @@ int32 FSentrySettingsCustomization::GetSentryCliStatusAsInt() const
 	if (CliDownloader.IsValid())
 	{
 		return static_cast<int32>(CliDownloader->GetStatus());
+	}
+
+	return 0;
+}
+
+int32 FSentrySettingsCustomization::GetCrashHandlerStatusAsInt() const
+{
+	if (CrashHandlerDownloader.IsValid())
+	{
+		return static_cast<int32>(CrashHandlerDownloader->GetStatus());
 	}
 
 	return 0;

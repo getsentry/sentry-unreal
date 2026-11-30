@@ -4,6 +4,7 @@
 
 #include "IDetailCustomization.h"
 
+class FSentryCrashHandlerDownloader;
 class FSentryCrashReporterDownloader;
 class FSentrySymToolsDownloader;
 class IPropertyHandle;
@@ -39,6 +40,7 @@ private:
 	void SetCategoryOrder(IDetailLayoutBuilder& DetailBuilder);
 
 	void DrawGeneralNotice(IDetailLayoutBuilder& DetailBuilder);
+	void DrawCrashHandlerNotice(IDetailLayoutBuilder& DetailBuilder);
 	void DrawSentryCrashReporterSection(IDetailLayoutBuilder& DetailBuilder);
 	void DrawUnrealCrashReporterNotice(IDetailLayoutBuilder& DetailBuilder);
 	void DrawDebugSymbolsNotice(IDetailLayoutBuilder& DetailBuilder);
@@ -49,6 +51,7 @@ private:
 	TSharedRef<SWidget> MakeLinuxBinariesStatusRow(FName IconName, FText Message, FText ButtonMessage);
 	TSharedRef<SWidget> MakeSentryCliStatusRow(FName IconName, FText Message, FText ButtonMessage);
 	TSharedRef<SWidget> MakeCrashReporterStatusRow(FName IconName, FText Message, FText ButtonMessage);
+	TSharedRef<SWidget> MakeCrashHandlerStatusRow(FName IconName, FText Message, FText ButtonMessage);
 
 	void UpdateProjectName();
 	void UpdateOrganizationName();
@@ -66,6 +69,7 @@ private:
 	int32 GetLinuxBinariesStatusAsInt() const;
 	int32 GetSentryCliStatusAsInt() const;
 	int32 GetCrashReporterStatusAsInt() const;
+	int32 GetCrashHandlerStatusAsInt() const;
 
 	TSharedPtr<IPropertyHandle> ProjectNameHandle;
 	TSharedPtr<IPropertyHandle> OrganizationNameHandle;
@@ -73,6 +77,7 @@ private:
 
 	TSharedPtr<FSentrySymToolsDownloader> CliDownloader;
 	TSharedPtr<FSentryCrashReporterDownloader> CrashReporterDownloader;
+	TSharedPtr<FSentryCrashHandlerDownloader> CrashHandlerDownloader;
 
 	static const FString DefaultCrcEndpoint;
 
