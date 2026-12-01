@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- Use the custom Sentry Crash Reporter logo as its window and taskbar icon on Windows ([#1749](https://github.com/getsentry/sentry-unreal/pull/1749))
+
 ## 1.28.0
 
 ### Features
