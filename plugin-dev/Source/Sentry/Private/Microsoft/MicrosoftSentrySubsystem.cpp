@@ -46,7 +46,8 @@ void FMicrosoftSentrySubsystem::InitWithSettings(const USentrySettings* Settings
 #if !UE_VERSION_OLDER_THAN(5, 2, 0)
 	if (IsEnabled())
 	{
-		FPlatformMisc::SetCrashHandlingType(Settings->OverrideEngineCrashHandling ? ECrashHandlingType::Disabled : ECrashHandlingType::Default);
+		const bool bOverrideCrashHandling = Settings->OverrideEngineCrashHandling && !bCrashHandlerMissing;
+		FPlatformMisc::SetCrashHandlingType(bOverrideCrashHandling ? ECrashHandlingType::Disabled : ECrashHandlingType::Default);
 	}
 
 	if (FPlatformMisc::GetCrashHandlingType() == ECrashHandlingType::Default && Settings->EnableCrashReporterContextPropagation)

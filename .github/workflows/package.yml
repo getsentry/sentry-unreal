@@ -48,7 +48,7 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: Mac-cocoa-sdk
-          path: plugin-dev/Source/ThirdParty/Mac
+          path: plugin-dev/Source/ThirdParty/Mac/Cocoa
 
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
@@ -176,9 +176,71 @@ jobs:
           path: |
             sentry-unreal-*.zip
 
+  handlers:
+    name: Windows handlers
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: Win*-sdk
+          path: sdk
+
+      - name: Collect handlers
+        shell: pwsh
+        run: |
+          New-Item handlers -ItemType Directory
+          $platforms = @{ Win64 = 'win-x64'; WinArm64 = 'win-arm64' }
+          foreach ($platform in $platforms.Keys) {
+            $suffix = $platforms[$platform]
+            Copy-Item "sdk/${platform}-crashpad-sdk/bin/crashpad_handler.exe" "handlers/crashpad_handler-$suffix.exe"
+            Copy-Item "sdk/${platform}-native-sdk/bin/sentry-crash.exe" "handlers/sentry-crash-$suffix.exe"
+          }
+
+      - name: Upload handlers
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: sentry-unreal-handlers-windows
+          if-no-files-found: error
+          path: handlers/*.exe
+
+  fab:
+    name: FAB UE ${{ matrix.engine }}
+    needs: [pack]
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ['5.8', '5.7', '5.6']
+
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: sentry-unreal-engine${{ matrix.engine }}
+
+      - name: Remove executables
+        shell: bash
+        run: |
+          package=$(ls sentry-unreal-*.zip)
+          zip -d "$package" '*.exe'
+          if unzip -Z1 "$package" | grep -i '\.exe$'; then
+            echo "::error title=FAB package::Package still contains executables."
+            exit 1
+          fi
+          mv "$package" "fab-$package"
+
+      # For now keep FAB packages separate from the release artifacts until Epic Games approve their publishing
+      - name: Upload FAB package
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: fab-sentry-unreal-engine${{ matrix.engine }}
+          if-no-files-found: error
+          path: fab-sentry-unreal-*.zip
+
   merge:
     name: Release artifact
-    needs: pack
+    needs: [pack, handlers]
     runs-on: ubuntu-latest
 
     steps:

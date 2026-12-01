@@ -146,6 +146,7 @@ protected:
 	virtual void AttachStackTrace(sentry_value_t target);
 
 	bool bUseNativeBackend;
+	bool bCrashHandlerMissing;
 
 	TArray<TSharedPtr<FGenericPlatformSentryAttachment>> attachments;
 

@@ -25,6 +25,33 @@
   - [changelog](https://github.com/getsentry/sentry-native/blob/v1/CHANGELOG.md#100-beta2)
   - [diff](https://github.com/getsentry/sentry-native/compare/0.17.6...1.0.0-beta.2)
 
+## 1.28.0
+
+### Features
+
+- Add Sentry Crash Reporter download to plugin settings on Windows ([#1740](https://github.com/getsentry/sentry-unreal/pull/1740))
+- Add engine branch, changelist and promoted build flag to the default `Unreal Engine` context and promote them to tags ([#1741](https://github.com/getsentry/sentry-unreal/pull/1741))
+- Narrow Android keep rules for the Java SDK ([#1735](https://github.com/getsentry/sentry-unreal/pull/1735))
+- Add crash handler executables download to plugin settings on Windows ([#1744](https://github.com/getsentry/sentry-unreal/pull/1744))
+
+### Dependencies
+
+- Bump CLI from v0.50.0 to v0.51.0 ([#1730](https://github.com/getsentry/sentry-unreal/pull/1730))
+  - [changelog](https://github.com/getsentry/toolkit/blob/main/packages/cli/CHANGELOG.md#0510)
+  - [diff](https://github.com/getsentry/toolkit/compare/cli@0.50.0...cli@0.51.0)
+- Bump Java SDK from v8.65.1 to v8.66.0 ([#1734](https://github.com/getsentry/sentry-unreal/pull/1734))
+  - [changelog](https://github.com/getsentry/sentry-java/blob/main/CHANGELOG.md#8660)
+  - [diff](https://github.com/getsentry/sentry-java/compare/8.65.1...8.66.0)
+- Bump Crash Reporter from v0.3.5 to v0.3.6 ([#1739](https://github.com/getsentry/sentry-unreal/pull/1739))
+  - [changelog](https://github.com/getsentry/sentry-desktop-crash-reporter/blob/main/CHANGELOG.md#036)
+  - [diff](https://github.com/getsentry/sentry-desktop-crash-reporter/compare/0.3.5...0.3.6)
+- Bump Cocoa SDK from v9.35.0 to v9.36.0 ([#1738](https://github.com/getsentry/sentry-unreal/pull/1738))
+  - [changelog](https://github.com/getsentry/sentry-cocoa/blob/main/CHANGELOG.md#9360)
+  - [diff](https://github.com/getsentry/sentry-cocoa/compare/9.35.0...9.36.0)
+- Bump Android Gradle Plugin from v6.27.0 to v6.28.0 ([#1743](https://github.com/getsentry/sentry-unreal/pull/1743))
+  - [changelog](https://github.com/getsentry/sentry-android-gradle-plugin/blob/main/CHANGELOG.md#6280)
+  - [diff](https://github.com/getsentry/sentry-android-gradle-plugin/compare/6.27.0...6.28.0)
+
 ## 1.27.0
 
 ### Behavioral Changes
