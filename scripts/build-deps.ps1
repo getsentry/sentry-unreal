@@ -170,7 +170,6 @@ function buildSentryCocoa()
     try
     {
         zip -r "SentryObjC.embeddedframework.zip" "SentryObjC.embeddedframework"
-        zip -r "SentryObjC.xcframework.zip" "SentryObjC.xcframework"
     }
     finally
     {
@@ -178,7 +177,6 @@ function buildSentryCocoa()
     }
 
     Remove-Item "$iosOutDir/SentryObjC.embeddedframework" -Recurse -Force
-    Remove-Item "$iosOutDir/SentryObjC.xcframework" -Recurse -Force
 
     Write-Host "Successfully built Sentry Cocoa for iOS"
 
