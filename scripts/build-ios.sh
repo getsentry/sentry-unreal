@@ -46,6 +46,6 @@ done
 pushd "${stagingDir}"
 
 zip -r "${sentryArtifactsDestination}/SentryObjC.embeddedframework.zip" "SentryObjC.embeddedframework"
-zip -r "${sentryArtifactsDestination}/SentryObjC.xcframework.zip" "SentryObjC.xcframework"
+cp -R "SentryObjC.xcframework" "${sentryArtifactsDestination}/SentryObjC.xcframework"
 
 popd
