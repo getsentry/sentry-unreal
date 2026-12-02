@@ -59,6 +59,7 @@ public:
 	virtual void HandleAssert() override {}
 	virtual bool IsHangTrackingSupported() const override { return false; }
 	virtual bool IsNativeHangTrackingEnabled() const override { return false; }
+	virtual void PauseHangTracking() override {}
 	virtual FString GetDeviceType() const override { return TEXT("Unknown"); }
 	virtual FString GetSessionReplayDirectory() const override { return FString(); }
 	virtual FString GetGameStateFilePath() const override { return FString(); }

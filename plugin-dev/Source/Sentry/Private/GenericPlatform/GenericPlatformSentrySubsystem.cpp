@@ -1359,6 +1359,11 @@ TSharedPtr<ISentryTransactionContext> FGenericPlatformSentrySubsystem::ContinueT
 	return transactionContext;
 }
 
+void FGenericPlatformSentrySubsystem::PauseHangTracking()
+{
+	sentry_app_hang_pause();
+}
+
 FString FGenericPlatformSentrySubsystem::GetSessionReplayDirectory() const
 {
 	return FPaths::ConvertRelativePathToFull(FPaths::Combine(GetDatabasePath(), TEXT("replays")));

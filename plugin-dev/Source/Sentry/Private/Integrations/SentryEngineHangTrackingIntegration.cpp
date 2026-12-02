@@ -1,18 +1,18 @@
 // Copyright (c) 2026 Sentry. All Rights Reserved.
 
-#include "Integrations/SentryHangTrackingIntegration.h"
+#include "Integrations/SentryEngineHangTrackingIntegration.h"
 
 #include "SentrySettings.h"
 
 #include "HangTracking/SentryHangWatcher.h"
 #include "Interface/SentrySubsystemInterface.h"
 
-FSentryHangTrackingIntegration::FSentryHangTrackingIntegration(const TSharedRef<ISentrySubsystem>& InNativeImpl)
+FSentryEngineHangTrackingIntegration::FSentryEngineHangTrackingIntegration(const TSharedRef<ISentrySubsystem>& InNativeImpl)
 	: NativeImpl(InNativeImpl)
 {
 }
 
-bool FSentryHangTrackingIntegration::Setup(const USentrySettings& Settings)
+bool FSentryEngineHangTrackingIntegration::Setup(const USentrySettings& Settings)
 {
 	if (!Settings.EnableHangTracking || !NativeImpl->IsHangTrackingSupported() || NativeImpl->IsNativeHangTrackingEnabled())
 	{
@@ -30,7 +30,7 @@ bool FSentryHangTrackingIntegration::Setup(const USentrySettings& Settings)
 	return HangWatcher->Start();
 }
 
-void FSentryHangTrackingIntegration::Teardown()
+void FSentryEngineHangTrackingIntegration::Teardown()
 {
 	if (HangWatcher.IsValid())
 	{
