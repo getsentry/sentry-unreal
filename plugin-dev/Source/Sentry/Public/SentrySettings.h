@@ -260,7 +260,7 @@ struct FSentryCrashReporterImagery
 	GENERATED_BODY()
 
 	UPROPERTY(Config, EditAnywhere, BlueprintReadWrite, Category = "General",
-		Meta = (DisplayName = "Override default app logo", ToolTip = "Replace the default crash reporter logo with a custom PNG image."))
+		Meta = (DisplayName = "Override default app logo", ToolTip = "Replace the default crash reporter logo with a custom PNG image. On Windows, the image is also used as the crash reporter window and taskbar icon, so a square image is recommended."))
 	bool bOverrideAppLogo = false;
 };
 

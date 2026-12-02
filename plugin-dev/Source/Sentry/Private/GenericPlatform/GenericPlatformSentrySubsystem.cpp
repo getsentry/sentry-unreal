@@ -1536,6 +1536,7 @@ void FGenericPlatformSentrySubsystem::ConfigureCrashReporterAppearance(const USe
 		{
 			AppConfigObject->SetStringField(TEXT("LogoLight"), LogoPath);
 			AppConfigObject->SetStringField(TEXT("LogoDark"), LogoPath);
+			AppConfigObject->SetStringField(TEXT("AppIcon"), LogoPath);
 		}
 	}
 	if (!Appearance.bWindowClosable)
