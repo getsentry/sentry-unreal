@@ -6,6 +6,12 @@
 
 - Use the custom Sentry Crash Reporter logo as its window and taskbar icon on Windows ([#1749](https://github.com/getsentry/sentry-unreal/pull/1749))
 
+### Dependencies
+
+- Bump Crash Reporter from v0.3.6 to v0.4.0 ([#1750](https://github.com/getsentry/sentry-unreal/pull/1750))
+  - [changelog](https://github.com/getsentry/sentry-desktop-crash-reporter/blob/main/CHANGELOG.md#040)
+  - [diff](https://github.com/getsentry/sentry-desktop-crash-reporter/compare/0.3.6...0.4.0)
+
 ## 1.28.0
 
 ### Features
