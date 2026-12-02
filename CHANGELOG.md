@@ -4,7 +4,7 @@
 
 ### Fixes
 
-- Fix native hang tracking reporting map loads and blocking level streaming as app hangs ([#1710](https://github.com/getsentry/sentry-unreal/issues/1710))
+- Fix native hang tracking reporting map loads and blocking level streaming as app hangs ([#1750](https://github.com/getsentry/sentry-unreal/pull/1750))
 
 ## 1.28.0
 
