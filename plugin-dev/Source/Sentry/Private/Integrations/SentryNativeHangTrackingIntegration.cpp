@@ -27,6 +27,7 @@ bool FSentryNativeHangTrackingIntegration::Setup(const USentrySettings& Settings
 
 	FCoreUObjectDelegates::PreLoadMap.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnPreLoadMap);
 	FCoreDelegates::OnAsyncLoadingFlush.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnAsyncLoadingFlush);
+	FWorldDelegates::OnSeamlessTravelTransition.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnSeamlessTravelTransition);
 
 	return true;
 }
@@ -35,9 +36,15 @@ void FSentryNativeHangTrackingIntegration::Teardown()
 {
 	FCoreUObjectDelegates::PreLoadMap.RemoveAll(this);
 	FCoreDelegates::OnAsyncLoadingFlush.RemoveAll(this);
+	FWorldDelegates::OnSeamlessTravelTransition.RemoveAll(this);
 }
 
 void FSentryNativeHangTrackingIntegration::OnPreLoadMap(const FString& MapName)
+{
+	NativeImpl->PauseHangTracking();
+}
+
+void FSentryNativeHangTrackingIntegration::OnSeamlessTravelTransition(UWorld* World)
 {
 	NativeImpl->PauseHangTracking();
 }

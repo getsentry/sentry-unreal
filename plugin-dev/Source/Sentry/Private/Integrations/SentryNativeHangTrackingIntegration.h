@@ -5,10 +5,11 @@
 #include "Integrations/SentryIntegration.h"
 
 class ISentrySubsystem;
+class UWorld;
 
 /**
- * Pauses hang tracking of the underlying platform SDK during map loads and blocking
- * level streaming, which stall the game thread for one long frame by design.
+ * Pauses hang tracking of the underlying platform SDK during map loads, seamless travel
+ * and blocking level streaming, which stall the game thread for one long frame by design.
  */
 class FSentryNativeHangTrackingIntegration final : public ISentryIntegration
 {
@@ -22,6 +23,7 @@ public:
 
 private:
 	void OnPreLoadMap(const FString& MapName);
+	void OnSeamlessTravelTransition(UWorld* World);
 	void OnAsyncLoadingFlush();
 
 	static bool IsInBlockingLevelStreaming();
