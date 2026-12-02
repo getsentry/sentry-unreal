@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixes
+
+- Fix native hang tracking reporting map loads, seamless travel and blocking level streaming as app hangs ([#1751](https://github.com/getsentry/sentry-unreal/pull/1751))
+
 ### Dependencies
 
 - Bump Crash Reporter from v0.3.6 to v0.4.0 ([#1750](https://github.com/getsentry/sentry-unreal/pull/1750))

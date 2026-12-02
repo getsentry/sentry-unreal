@@ -81,6 +81,7 @@ public:
 	virtual void HandleAssert() = 0;
 	virtual bool IsHangTrackingSupported() const = 0;
 	virtual bool IsNativeHangTrackingEnabled() const = 0;
+	virtual void PauseHangTracking() = 0;
 	virtual FString GetDeviceType() const = 0;
 	virtual FString GetSessionReplayDirectory() const = 0;
 	virtual FString GetGameStateFilePath() const = 0;
