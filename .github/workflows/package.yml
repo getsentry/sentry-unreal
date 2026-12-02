@@ -241,8 +241,6 @@ jobs:
           mv "$package" "fab-$package"
 
       # For now keep FAB packages separate from the release artifacts until Epic Games approve their publishing
-      # The package is uploaded as-is (the artifact is named after the file) since wrapping it into
-      # another archive would produce a nested zip which FAB rejects
       - name: Upload FAB package
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         with:
