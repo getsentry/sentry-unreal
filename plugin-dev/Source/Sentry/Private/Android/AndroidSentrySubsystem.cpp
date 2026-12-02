@@ -636,6 +636,11 @@ bool FAndroidSentrySubsystem::IsNativeHangTrackingEnabled() const
 	return bNdkAppHangTracking;
 }
 
+void FAndroidSentrySubsystem::PauseHangTracking()
+{
+	PauseAppHangTracking();
+}
+
 FString FAndroidSentrySubsystem::GetSessionReplayDirectory() const
 {
 	// Session replay on Android is recorded by sentry-java itself
