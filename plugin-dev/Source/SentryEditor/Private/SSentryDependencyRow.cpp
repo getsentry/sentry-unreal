@@ -92,7 +92,7 @@ void SSentryDependencyRow::Construct(const FArguments& InArgs, const TSharedRef<
 		.Padding(8.0f, 6.0f)
 		[
 			SNew(SBox)
-			.MinDesiredWidth(96.0f)
+			.WidthOverride(120.0f)
 			[
 				SNew(SButton)
 				.HAlign(HAlign_Center)
