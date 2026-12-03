@@ -83,7 +83,7 @@ void FSentrySettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Detail
 void FSentrySettingsCustomization::SetCategoryOrder(IDetailLayoutBuilder& DetailBuilder)
 {
 	static const TCHAR* Categories[] = {
-		TEXT("Dependencies"),
+		TEXT("Runtime Dependencies"),
 		TEXT("Core"),
 		TEXT("Crash Handling"),
 		TEXT("Enriching Events"),
@@ -210,7 +210,7 @@ void FSentrySettingsCustomization::DrawDependenciesSection(IDetailLayoutBuilder&
 
 	const TWeakPtr<FSentryDependencyManager> WeakManager = Manager;
 
-	IDetailCategoryBuilder& DependenciesCategory = DetailBuilder.EditCategory(TEXT("Dependencies"));
+	IDetailCategoryBuilder& DependenciesCategory = DetailBuilder.EditCategory(TEXT("Runtime Dependencies"));
 
 	// The section is expanded only when something needs attention, regardless of the state it was left in.
 	// It also stays expanded after a download since the details panel can be rebuilt once files are in place.
@@ -296,7 +296,7 @@ void FSentrySettingsCustomization::DrawMissingDependencyNotice(IDetailCategoryBu
 
 	const TWeakPtr<FSentryDependencyDownloader> WeakDependency = Dependency;
 
-	const FText Message = FText::FromString(FString::Printf(TEXT("%s See the Dependencies section at the top of this page."), *Dependency->GetMissingMessage().ToString()));
+	const FText Message = FText::FromString(FString::Printf(TEXT("%s See the Runtime Dependencies section at the top of this page."), *Dependency->GetMissingMessage().ToString()));
 
 	// clang-format off
 	Category.AddCustomRow(Dependency->GetDisplayName(), false)
