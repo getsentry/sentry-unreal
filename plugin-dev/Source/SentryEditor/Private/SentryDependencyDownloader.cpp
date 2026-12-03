@@ -1,0 +1,375 @@
+// Copyright (c) 2026 Sentry. All Rights Reserved.
+
+#include "SentryDependencyDownloader.h"
+
+#include "HttpModule.h"
+#include "Interfaces/IHttpRequest.h"
+#include "Interfaces/IHttpResponse.h"
+#include "Interfaces/IPluginManager.h"
+#include "Misc/EngineVersionComparison.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+#if UE_VERSION_OLDER_THAN(5, 0, 0)
+#include "HAL/PlatformFilemanager.h"
+#else
+#include "HAL/PlatformFileManager.h"
+#endif
+
+#if PLATFORM_LINUX || PLATFORM_MAC
+#include <sys/stat.h>
+#endif
+
+DEFINE_LOG_CATEGORY_STATIC(LogSentryDependencies, Log, All);
+
+static constexpr float DependencyDownloadTimeoutSec = 600.0f;
+static constexpr double InstalledCacheLifetimeSec = 1.0;
+
+FSentryDependencyDownloader::~FSentryDependencyDownloader()
+{
+	AbortRequests();
+}
+
+void FSentryDependencyDownloader::Download()
+{
+	if (bDownloading)
+	{
+		return;
+	}
+
+	bLastDownloadFailed = false;
+	LastError.Reset();
+
+	const TArray<FSentryDependencyArtifact> Artifacts = GetArtifacts();
+
+	if (Artifacts.Num() == 0)
+	{
+		Fail(TEXT("download location is unknown"));
+		return;
+	}
+
+	bDownloading = true;
+	PendingCount = Artifacts.Num();
+	Requests.Reset();
+	Requests.SetNum(Artifacts.Num());
+
+	const TWeakPtr<FSentryDependencyDownloader> WeakThis = AsShared();
+
+	for (int32 Index = 0; Index < Artifacts.Num(); ++Index)
+	{
+		const FSentryDependencyArtifact& Artifact = Artifacts[Index];
+
+		const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+
+		Request->OnProcessRequestComplete().BindLambda([WeakThis, Index, Artifact](FHttpRequestPtr HttpRequest, FHttpResponsePtr Response, bool bSucceeded)
+		{
+			if (const TSharedPtr<FSentryDependencyDownloader> This = WeakThis.Pin())
+			{
+				static const TArray<uint8> EmptyContent;
+				This->HandleRequestCompleted(Index, Artifact, bSucceeded && Response.IsValid(),
+					Response.IsValid() ? Response->GetResponseCode() : 0,
+					Response.IsValid() ? Response->GetContent() : EmptyContent);
+			}
+		});
+
+#if UE_VERSION_OLDER_THAN(5, 4, 0)
+		Request->OnRequestProgress().BindLambda([WeakThis, Index](FHttpRequestPtr HttpRequest, int32 BytesSent, int32 BytesReceived)
+#else
+		Request->OnRequestProgress64().BindLambda([WeakThis, Index](FHttpRequestPtr HttpRequest, uint64 BytesSent, uint64 BytesReceived)
+#endif
+		{
+			if (const TSharedPtr<FSentryDependencyDownloader> This = WeakThis.Pin())
+			{
+				const FHttpResponsePtr Response = HttpRequest.IsValid() ? HttpRequest->GetResponse() : nullptr;
+				This->HandleRequestProgress(Index, static_cast<int64>(BytesReceived), Response.IsValid() ? static_cast<int64>(Response->GetContentLength()) : 0);
+			}
+		});
+
+		Request->SetURL(Artifact.Url);
+		Request->SetVerb(TEXT("GET"));
+		Request->SetTimeout(DependencyDownloadTimeoutSec);
+
+		Requests[Index].Request = Request;
+	}
+
+	UE_LOG(LogSentryDependencies, Log, TEXT("Downloading %s (%s)"), *GetDisplayName().ToString(), *GetVersion());
+
+	// Requests are started only after all of them are registered since a request can complete synchronously
+	for (int32 Index = 0; bDownloading && Index < Requests.Num(); ++Index)
+	{
+		const TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> Request = Requests[Index].Request;
+		Request->ProcessRequest();
+	}
+}
+
+void FSentryDependencyDownloader::Cancel()
+{
+	if (!bDownloading)
+	{
+		return;
+	}
+
+	UE_LOG(LogSentryDependencies, Log, TEXT("%s download was cancelled"), *GetDisplayName().ToString());
+
+	Finish(ESentryDependencyDownloadResult::Cancelled);
+}
+
+ESentryDependencyStatus FSentryDependencyDownloader::GetStatus() const
+{
+	if (bDownloading)
+	{
+		return ESentryDependencyStatus::Downloading;
+	}
+
+	// Files can be replaced manually at any time so their state is re-evaluated periodically
+	const double Now = FPlatformTime::Seconds();
+	if (InstalledCacheTime == 0.0 || Now - InstalledCacheTime > InstalledCacheLifetimeSec)
+	{
+		bInstalledCache = IsInstalled();
+		InstalledCacheTime = Now;
+	}
+
+	if (bInstalledCache)
+	{
+		return ESentryDependencyStatus::Ready;
+	}
+
+	return bLastDownloadFailed ? ESentryDependencyStatus::Failed : ESentryDependencyStatus::Missing;
+}
+
+TOptional<float> FSentryDependencyDownloader::GetProgress() const
+{
+	int64 Received = 0;
+	int64 Total = 0;
+
+	for (const FPendingRequest& Request : Requests)
+	{
+		if (Request.BytesTotal <= 0)
+		{
+			return TOptional<float>();
+		}
+
+		Received += Request.BytesReceived;
+		Total += Request.BytesTotal;
+	}
+
+	if (Total <= 0)
+	{
+		return TOptional<float>();
+	}
+
+	return FMath::Clamp(static_cast<float>(static_cast<double>(Received) / static_cast<double>(Total)), 0.0f, 1.0f);
+}
+
+int64 FSentryDependencyDownloader::GetBytesReceived() const
+{
+	int64 Received = 0;
+
+	for (const FPendingRequest& Request : Requests)
+	{
+		Received += Request.BytesReceived;
+	}
+
+	return Received;
+}
+
+FString FSentryDependencyDownloader::FindProperty(const TArray<FString>& Lines, const FString& Key)
+{
+	const FString Prefix = Key + TEXT("=");
+
+	for (const FString& Line : Lines)
+	{
+		const FString TrimmedLine = Line.TrimStartAndEnd();
+		if (TrimmedLine.StartsWith(Prefix))
+		{
+			return TrimmedLine.RightChop(Prefix.Len()).TrimStartAndEnd();
+		}
+	}
+
+	return FString();
+}
+
+FString FSentryDependencyDownloader::ReadPluginProperty(const FString& FileName, const FString& Key)
+{
+	TArray<FString> Lines;
+	FFileHelper::LoadFileToStringArray(Lines, *FPaths::Combine(GetPluginDir(), FileName));
+
+	return FindProperty(Lines, Key);
+}
+
+FString FSentryDependencyDownloader::GetPluginDir()
+{
+	return FPaths::ConvertRelativePathToFull(IPluginManager::Get().FindPlugin(TEXT("Sentry"))->GetBaseDir());
+}
+
+bool FSentryDependencyDownloader::HasExecutePermission(const FString& FilePath)
+{
+#if PLATFORM_LINUX || PLATFORM_MAC
+	struct stat FileInfo;
+	if (stat(TCHAR_TO_UTF8(*FilePath), &FileInfo) == 0)
+	{
+		return (FileInfo.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH)) != 0;
+	}
+
+	return false;
+#else
+	return true;
+#endif
+}
+
+void FSentryDependencyDownloader::HandleRequestProgress(int32 RequestIndex, int64 BytesReceived, int64 BytesTotal)
+{
+	if (!bDownloading || !Requests.IsValidIndex(RequestIndex))
+	{
+		return;
+	}
+
+	Requests[RequestIndex].BytesReceived = BytesReceived;
+	Requests[RequestIndex].BytesTotal = BytesTotal;
+
+	DownloadProgressDelegate.Broadcast(AsShared());
+}
+
+void FSentryDependencyDownloader::HandleRequestCompleted(int32 RequestIndex, const FSentryDependencyArtifact& Artifact, bool bSucceeded, int32 ResponseCode, const TArray<uint8>& Content)
+{
+	if (!bDownloading)
+	{
+		return;
+	}
+
+	FString Error;
+
+	if (!bSucceeded)
+	{
+		Error = TEXT("connection error");
+	}
+	else if (!EHttpResponseCodes::IsOk(ResponseCode))
+	{
+		Error = FString::Printf(TEXT("HTTP %d"), ResponseCode);
+	}
+	else
+	{
+		for (const FSentryDependencyTarget& Target : Artifact.Targets)
+		{
+			if (!Target.bOverwrite && FPaths::FileExists(Target.Path))
+			{
+				continue;
+			}
+
+			if (!SaveFile(Content, Target.Path, Artifact.bExecutable))
+			{
+				Error = FString::Printf(TEXT("can't write %s"), *Target.Path);
+				break;
+			}
+		}
+	}
+
+	if (!Error.IsEmpty())
+	{
+		UE_LOG(LogSentryDependencies, Warning, TEXT("Failed to download %s: %s"), *Artifact.Url, *Error);
+
+		if (LastError.IsEmpty())
+		{
+			LastError = Error;
+		}
+	}
+	else if (Requests.IsValidIndex(RequestIndex))
+	{
+		Requests[RequestIndex].BytesReceived = Content.Num();
+		Requests[RequestIndex].BytesTotal = Content.Num();
+	}
+
+	if (--PendingCount > 0)
+	{
+		return;
+	}
+
+	Finish(LastError.IsEmpty() ? ESentryDependencyDownloadResult::Succeeded : ESentryDependencyDownloadResult::Failed);
+}
+
+void FSentryDependencyDownloader::Finish(ESentryDependencyDownloadResult Result)
+{
+	AbortRequests();
+
+	bDownloading = false;
+	PendingCount = 0;
+	InstalledCacheTime = 0.0;
+
+	if (Result == ESentryDependencyDownloadResult::Succeeded && !IsInstalled())
+	{
+		LastError = TEXT("downloaded files are incomplete");
+		Result = ESentryDependencyDownloadResult::Failed;
+	}
+
+	bLastDownloadFailed = Result == ESentryDependencyDownloadResult::Failed;
+
+	if (Result == ESentryDependencyDownloadResult::Succeeded)
+	{
+		UE_LOG(LogSentryDependencies, Log, TEXT("%s was downloaded successfully"), *GetDisplayName().ToString());
+	}
+	else if (Result == ESentryDependencyDownloadResult::Failed)
+	{
+		UE_LOG(LogSentryDependencies, Warning, TEXT("%s download failed: %s"), *GetDisplayName().ToString(), *LastError);
+	}
+
+	DownloadFinishedDelegate.Broadcast(AsShared(), Result);
+}
+
+void FSentryDependencyDownloader::Fail(const FString& Error)
+{
+	LastError = Error;
+	Finish(ESentryDependencyDownloadResult::Failed);
+}
+
+void FSentryDependencyDownloader::AbortRequests()
+{
+	// The HTTP module keeps in-flight requests alive, so their callbacks have to be unbound before cancelling
+	for (const FPendingRequest& Pending : Requests)
+	{
+		if (Pending.Request.IsValid() && Pending.Request->GetStatus() == EHttpRequestStatus::Processing)
+		{
+			Pending.Request->OnProcessRequestComplete().Unbind();
+#if UE_VERSION_OLDER_THAN(5, 4, 0)
+			Pending.Request->OnRequestProgress().Unbind();
+#else
+			Pending.Request->OnRequestProgress64().Unbind();
+#endif
+			Pending.Request->CancelRequest();
+		}
+	}
+
+	Requests.Reset();
+}
+
+bool FSentryDependencyDownloader::SaveFile(const TArray<uint8>& Data, const FString& FilePath, bool bExecutable)
+{
+	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
+
+	const FString DirPath = FPaths::GetPath(FilePath);
+	if (!PlatformFile.DirectoryExists(*DirPath) && !PlatformFile.CreateDirectoryTree(*DirPath))
+	{
+		return false;
+	}
+
+	const FString TempPath = FilePath + TEXT(".download");
+
+	bool bSaved = FFileHelper::SaveArrayToFile(Data, *TempPath);
+
+#if PLATFORM_LINUX || PLATFORM_MAC
+	if (bSaved && bExecutable)
+	{
+		struct stat FileInfo;
+		bSaved = stat(TCHAR_TO_UTF8(*TempPath), &FileInfo) == 0 &&
+				 chmod(TCHAR_TO_UTF8(*TempPath), FileInfo.st_mode | S_IXUSR | S_IXGRP | S_IXOTH) == 0;
+	}
+#endif
+
+	bSaved = bSaved && (!PlatformFile.FileExists(*FilePath) || PlatformFile.DeleteFile(*FilePath)) && PlatformFile.MoveFile(*FilePath, *TempPath);
+
+	if (!bSaved)
+	{
+		PlatformFile.DeleteFile(*TempPath);
+	}
+
+	return bSaved;
+}
