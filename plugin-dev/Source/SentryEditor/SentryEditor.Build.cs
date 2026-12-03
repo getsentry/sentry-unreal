@@ -20,6 +20,8 @@ public class SentryEditor : ModuleRules
             {
                 "CoreUObject",
                 "Engine",
+                "UnrealEd",
+                "EditorSubsystem",
                 "Slate",
                 "SlateCore",
                 "EditorStyle",

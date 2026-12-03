@@ -1,8 +1,11 @@
 // Copyright (c) 2025 Sentry. All Rights Reserved.
 
 #include "SentrySettingsCustomization.h"
+#include "SSentryDependencyRow.h"
 #include "SentryCrashHandlerDownloader.h"
 #include "SentryCrashReporterDownloader.h"
+#include "SentryDependencyManager.h"
+#include "SentryEditorSubsystem.h"
 #include "SentryModule.h"
 #include "SentrySettings.h"
 #include "SentrySettingsLabels.h"
@@ -12,11 +15,10 @@
 #include "DetailCategoryBuilder.h"
 #include "DetailLayoutBuilder.h"
 #include "DetailWidgetRow.h"
-#include "ISettingsEditorModule.h"
+#include "Editor.h"
 #include "IUATHelperModule.h"
 
 #include "Engine/Engine.h"
-#include "Framework/Notifications/NotificationManager.h"
 #include "HAL/FileManager.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/EngineVersionComparison.h"
@@ -30,7 +32,6 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
-#include "Widgets/Notifications/SNotificationList.h"
 #include "Widgets/Text/SRichTextBlock.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -51,10 +52,7 @@ const FString FSentrySettingsCustomization::DefaultCrcEndpoint = TEXT("https://d
 void OnDocumentationLinkClicked(const FSlateHyperlinkRun::FMetadata& Metadata);
 
 FSentrySettingsCustomization::FSentrySettingsCustomization()
-	: CliDownloader(MakeShareable(new FSentrySymToolsDownloader()))
-	, CrashReporterDownloader(MakeShareable(new FSentryCrashReporterDownloader()))
-	, CrashHandlerDownloader(MakeShareable(new FSentryCrashHandlerDownloader()))
-	, IsCompilingLinuxBinaries(false)
+	: IsCompilingLinuxBinaries(false)
 {
 }
 
@@ -71,6 +69,7 @@ void FSentrySettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Detail
 {
 	SetCategoryOrder(DetailBuilder);
 
+	DrawDependenciesSection(DetailBuilder);
 	DrawGeneralNotice(DetailBuilder);
 	DrawCrashHandlerNotice(DetailBuilder);
 	DrawDebugSymbolsNotice(DetailBuilder);
@@ -84,6 +83,7 @@ void FSentrySettingsCustomization::CustomizeDetails(IDetailLayoutBuilder& Detail
 void FSentrySettingsCustomization::SetCategoryOrder(IDetailLayoutBuilder& DetailBuilder)
 {
 	static const TCHAR* Categories[] = {
+		TEXT("Dependencies"),
 		TEXT("Core"),
 		TEXT("Crash Handling"),
 		TEXT("Enriching Events"),
@@ -113,14 +113,25 @@ void FSentrySettingsCustomization::DrawGeneralNotice(IDetailLayoutBuilder& Detai
 {
 	IDetailCategoryBuilder& GeneralCategory = DetailBuilder.EditCategory(TEXT("Core"));
 
-	TSharedRef<SWidget> GeneralMissingDsnWidget = MakeGeneralSettingsStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-		FText::FromString(TEXT("Sentry DSN is not configured.")), FText());
+	TSharedRef<SWidget> GeneralMissingDsnWidget = MakeStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
+		FText::FromString(TEXT("Sentry DSN is not configured.")));
 
-	TSharedRef<SWidget> GeneralModifiedWidget = MakeGeneralSettingsStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-		FText::FromString(TEXT("Sentry settings were modified.")), FText::FromString(TEXT("Apply")));
+	TSharedRef<SWidget> GeneralModifiedWidget = MakeStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
+		FText::FromString(TEXT("Sentry settings were modified.")), FText::FromString(TEXT("Apply")),
+		FOnClicked::CreateLambda([]() -> FReply
+	{
+		USentrySubsystem* SentrySubsystem = GEngine->GetEngineSubsystem<USentrySubsystem>();
+		SentrySubsystem->Close();
+		SentrySubsystem->Initialize();
 
-	TSharedRef<SWidget> GeneralConfiguredWidget = MakeGeneralSettingsStatusRow(FName(TEXT("SettingsEditor.GoodIcon")),
-		FText::FromString(TEXT("Sentry is configured.")), FText());
+		USentrySettings* Settings = FSentryModule::Get().GetSettings();
+		Settings->ClearDirtyFlag();
+
+		return FReply::Handled();
+	}));
+
+	TSharedRef<SWidget> GeneralConfiguredWidget = MakeStatusRow(FName(TEXT("SettingsEditor.GoodIcon")),
+		FText::FromString(TEXT("Sentry is configured.")));
 
 	// clang-format off
 	GeneralCategory.AddCustomRow(FText::FromString(TEXT("Core")), false)
@@ -150,14 +161,15 @@ void FSentrySettingsCustomization::DrawGeneralNotice(IDetailLayoutBuilder& Detai
 #if PLATFORM_WINDOWS
 	if (FSentryModule::Get().IsMarketplaceVersion())
 	{
-		TSharedRef<SWidget> LinuxBinariesMissingWidget = MakeLinuxBinariesStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-			FText::FromString(TEXT("Sentry Linux pre-compiled binaries are missing.")), FText::FromString(TEXT("Compile")));
+		TSharedRef<SWidget> LinuxBinariesMissingWidget = MakeStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
+			FText::FromString(TEXT("Sentry Linux pre-compiled binaries are missing.")), FText::FromString(TEXT("Compile")),
+			FOnClicked::CreateSP(this, &FSentrySettingsCustomization::CompileLinuxBinaries));
 
-		TSharedRef<SWidget> LinuxBinariesCompilingWidget = MakeLinuxBinariesStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-			FText::FromString(TEXT("Compiling Sentry for Linux...")), FText());
+		TSharedRef<SWidget> LinuxBinariesCompilingWidget = MakeStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
+			FText::FromString(TEXT("Compiling Sentry for Linux...")));
 
-		TSharedRef<SWidget> LinuxBinariesConfiguredWidget = MakeLinuxBinariesStatusRow(FName(TEXT("SettingsEditor.GoodIcon")),
-			FText::FromString(TEXT("Sentry Linux pre-compiled binaries are ready.")), FText());
+		TSharedRef<SWidget> LinuxBinariesConfiguredWidget = MakeStatusRow(FName(TEXT("SettingsEditor.GoodIcon")),
+			FText::FromString(TEXT("Sentry Linux pre-compiled binaries are ready.")));
 
 		// clang-format off
 		GeneralCategory.AddCustomRow(FText::FromString(TEXT("Core")), false)
@@ -187,45 +199,118 @@ void FSentrySettingsCustomization::DrawGeneralNotice(IDetailLayoutBuilder& Detai
 #endif
 }
 
-void FSentrySettingsCustomization::DrawCrashHandlerNotice(IDetailLayoutBuilder& DetailBuilder)
+void FSentrySettingsCustomization::DrawDependenciesSection(IDetailLayoutBuilder& DetailBuilder)
 {
-#if PLATFORM_WINDOWS
-	IDetailCategoryBuilder& CrashHandlingCategory = DetailBuilder.EditCategory(TEXT("Crash Handling"));
+	const TSharedPtr<FSentryDependencyManager> Manager = GetDependencyManager();
 
-	TSharedRef<SWidget> CrashHandlerMissingWidget = MakeCrashHandlerStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-		FText::FromString(TEXT("Crash handler executables are missing. Crash capturing is disabled.")), FText::FromString(TEXT("Download")));
+	if (!Manager.IsValid())
+	{
+		return;
+	}
 
-	TSharedRef<SWidget> CrashHandlerDownloadingWidget = MakeCrashHandlerStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-		FText::FromString(TEXT("Downloading crash handler executables...")), FText());
+	const TWeakPtr<FSentryDependencyManager> WeakManager = Manager;
 
-	TSharedRef<SWidget> CrashHandlerConfiguredWidget = MakeCrashHandlerStatusRow(FName(TEXT("SettingsEditor.GoodIcon")),
-		FText::FromString(TEXT("Crash handler executables are ready.")), FText::FromString(TEXT("Reload")));
+	IDetailCategoryBuilder& DependenciesCategory = DetailBuilder.EditCategory(TEXT("Dependencies"));
+
+	// The section is expanded only when something needs attention, regardless of the state it was left in
+	DependenciesCategory.InitiallyCollapsed(Manager->AreAllReady());
+	DependenciesCategory.RestoreExpansionState(false);
 
 	// clang-format off
-	CrashHandlingCategory.AddCustomRow(FText::FromString(TEXT("Crash Handling")), false)
+	DependenciesCategory.HeaderContent(
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.HAlign(HAlign_Right)
+		.VAlign(VAlign_Center)
+		.Padding(8.0f, 0.0f)
+		[
+			SNew(STextBlock)
+			.Text_Lambda([WeakManager]() -> FText
+			{
+				const TSharedPtr<FSentryDependencyManager> ManagerPtr = WeakManager.Pin();
+				if (!ManagerPtr.IsValid())
+				{
+					return FText::GetEmpty();
+				}
+
+				return ManagerPtr->AreAllReady()
+					? FText::FromString(TEXT("All ready"))
+					: FText::FromString(FString::Printf(TEXT("%d of %d ready"), ManagerPtr->GetReadyCount(), ManagerPtr->GetDependencies().Num()));
+			})
+		]
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Center)
+		.Padding(0.0f, 0.0f, 8.0f, 0.0f)
+		[
+			SNew(SButton)
+			.Text(FText::FromString(TEXT("Download missing")))
+			.ToolTipText(FText::FromString(TEXT("Download all plugin dependencies which are missing.")))
+			.Visibility_Lambda([WeakManager]() -> EVisibility
+			{
+				const TSharedPtr<FSentryDependencyManager> ManagerPtr = WeakManager.Pin();
+				return ManagerPtr.IsValid() && !ManagerPtr->AreAllReady() ? EVisibility::Visible : EVisibility::Collapsed;
+			})
+			.OnClicked_Lambda([WeakManager]() -> FReply
+			{
+				if (const TSharedPtr<FSentryDependencyManager> ManagerPtr = WeakManager.Pin())
+				{
+					ManagerPtr->DownloadMissing();
+				}
+
+				return FReply::Handled();
+			})
+		]);
+	// clang-format on
+
+	for (const TSharedRef<FSentryDependencyDownloader>& Dependency : Manager->GetDependencies())
+	{
+		// clang-format off
+		DependenciesCategory.AddCustomRow(Dependency->GetDisplayName(), false)
+			.WholeRowWidget
+			[
+				SNew(SSentryDependencyRow, Manager.ToSharedRef(), Dependency)
+			];
+		// clang-format on
+	}
+}
+
+void FSentrySettingsCustomization::DrawMissingDependencyNotice(IDetailCategoryBuilder& Category, FName DependencyId)
+{
+	const TSharedPtr<FSentryDependencyManager> Manager = GetDependencyManager();
+	const TSharedPtr<FSentryDependencyDownloader> Dependency = Manager.IsValid() ? Manager->FindDependency(DependencyId) : nullptr;
+
+	if (!Dependency.IsValid())
+	{
+		return;
+	}
+
+	const TWeakPtr<FSentryDependencyDownloader> WeakDependency = Dependency;
+
+	const FText Message = FText::FromString(FString::Printf(TEXT("%s See the Dependencies section at the top of this page."), *Dependency->GetMissingMessage().ToString()));
+
+	// clang-format off
+	Category.AddCustomRow(Dependency->GetDisplayName(), false)
+		.Visibility(TAttribute<EVisibility>::Create(TAttribute<EVisibility>::FGetter::CreateLambda([WeakDependency]() -> EVisibility
+		{
+			const TSharedPtr<FSentryDependencyDownloader> DependencyPtr = WeakDependency.Pin();
+			return DependencyPtr.IsValid() && DependencyPtr->GetStatus() != ESentryDependencyStatus::Ready ? EVisibility::Visible : EVisibility::Collapsed;
+		})))
 		.WholeRowWidget
 		[
 			SNew(SBorder)
 			.Padding(8.0f)
 			[
-				SNew(SWidgetSwitcher)
-				.WidgetIndex(this, &FSentrySettingsCustomization::GetCrashHandlerStatusAsInt)
-				+SWidgetSwitcher::Slot()
-				[
-					CrashHandlerMissingWidget
-				]
-				+SWidgetSwitcher::Slot()
-				[
-					CrashHandlerDownloadingWidget
-				]
-				+SWidgetSwitcher::Slot()
-				[
-					CrashHandlerConfiguredWidget
-				]
+				MakeStatusRow(FName(TEXT("SettingsEditor.WarningIcon")), Message)
 			]
 		];
 	// clang-format on
-#endif
+}
+
+void FSentrySettingsCustomization::DrawCrashHandlerNotice(IDetailLayoutBuilder& DetailBuilder)
+{
+	DrawMissingDependencyNotice(DetailBuilder.EditCategory(TEXT("Crash Handling")), FSentryCrashHandlerDownloader::Id);
 }
 
 void FSentrySettingsCustomization::DrawSentryCrashReporterSection(IDetailLayoutBuilder& DetailBuilder)
@@ -238,41 +323,7 @@ void FSentrySettingsCustomization::DrawSentryCrashReporterSection(IDetailLayoutB
 	const ISlateStyle& Style = FAppStyle::Get();
 #endif
 
-#if PLATFORM_WINDOWS
-	TSharedRef<SWidget> CrashReporterMissingWidget = MakeCrashReporterStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-		FText::FromString(TEXT("Sentry Crash Reporter executables are missing.")), FText::FromString(TEXT("Download")));
-
-	TSharedRef<SWidget> CrashReporterDownloadingWidget = MakeCrashReporterStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-		FText::FromString(TEXT("Downloading Sentry Crash Reporter executables...")), FText());
-
-	TSharedRef<SWidget> CrashReporterConfiguredWidget = MakeCrashReporterStatusRow(FName(TEXT("SettingsEditor.GoodIcon")),
-		FText::FromString(TEXT("Sentry Crash Reporter executables are ready.")), FText::FromString(TEXT("Reload")));
-
-	// clang-format off
-	SentryCrashReporterCategory.AddCustomRow(FText::FromString(TEXT("SentryCrashReporter")), false)
-		.WholeRowWidget
-		[
-			SNew(SBorder)
-			.Padding(8.0f)
-			[
-				SNew(SWidgetSwitcher)
-				.WidgetIndex(this, &FSentrySettingsCustomization::GetCrashReporterStatusAsInt)
-				+SWidgetSwitcher::Slot()
-				[
-					CrashReporterMissingWidget
-				]
-				+SWidgetSwitcher::Slot()
-				[
-					CrashReporterDownloadingWidget
-				]
-				+SWidgetSwitcher::Slot()
-				[
-					CrashReporterConfiguredWidget
-				]
-			]
-		];
-	// clang-format on
-#endif
+	DrawMissingDependencyNotice(SentryCrashReporterCategory, FSentryCrashReporterDownloader::Id);
 
 	// clang-format off
 	SentryCrashReporterCategory.AddCustomRow(FText::FromString(TEXT("SentryCrashReporter")), false)
@@ -414,45 +465,13 @@ void FSentrySettingsCustomization::DrawDebugSymbolsNotice(IDetailLayoutBuilder& 
 {
 	IDetailCategoryBuilder& DebugSymbolsCategory = DetailBuilder.EditCategory(TEXT("Debug Symbols"));
 
-	TSharedRef<SWidget> CliMissingWidget = MakeSentryCliStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-		FText::FromString(TEXT("Sentry symbol upload tools are not configured.")), FText::FromString(TEXT("Configure Now")));
-
-	TSharedRef<SWidget> CliDownloadingWidget = MakeSentryCliStatusRow(FName(TEXT("SettingsEditor.WarningIcon")),
-		FText::FromString(TEXT("Downloading Sentry symbol upload tools...")), FText());
-
-	TSharedRef<SWidget> CliConfiguredWidget = MakeSentryCliStatusRow(FName(TEXT("SettingsEditor.GoodIcon")),
-		FText::FromString(TEXT("Sentry symbol upload tools are configured.")), FText::FromString(TEXT("Reload")));
+	DrawMissingDependencyNotice(DebugSymbolsCategory, FSentrySymToolsDownloader::Id);
 
 #if UE_VERSION_OLDER_THAN(5, 0, 0)
 	const ISlateStyle& Style = FEditorStyle::Get();
 #else
 	const ISlateStyle& Style = FAppStyle::Get();
 #endif
-
-	// clang-format off
-	DebugSymbolsCategory.AddCustomRow(FText::FromString(TEXT("DebugSymbols")), false)
-		.WholeRowWidget
-		[
-			SNew(SBorder)
-			.Padding(8.0f)
-			[
-				SNew(SWidgetSwitcher)
-				.WidgetIndex(this, &FSentrySettingsCustomization::GetSentryCliStatusAsInt)
-				+SWidgetSwitcher::Slot()
-				[
-					CliMissingWidget
-				]
-				+SWidgetSwitcher::Slot()
-				[
-					CliDownloadingWidget
-				]
-				+SWidgetSwitcher::Slot()
-				[
-					CliConfiguredWidget
-				]
-			]
-		];
-	// clang-format on
 
 	// clang-format off
 	DebugSymbolsCategory.AddCustomRow(FText::FromString(TEXT("DebugSymbols")), false)
@@ -498,7 +517,7 @@ void FSentrySettingsCustomization::SetPropertiesUpdateHandler(IDetailLayoutBuild
 	AuthTokenHandle->SetOnPropertyValueChanged(OnUpdateAuthToken);
 }
 
-TSharedRef<SWidget> FSentrySettingsCustomization::MakeGeneralSettingsStatusRow(FName IconName, FText Message, FText ButtonMessage)
+TSharedRef<SWidget> FSentrySettingsCustomization::MakeStatusRow(FName IconName, FText Message, FText ButtonMessage, FOnClicked OnButtonClicked)
 {
 	// clang-format off
 	TSharedRef<SHorizontalBox> Result = SNew(SHorizontalBox)
@@ -535,17 +554,7 @@ TSharedRef<SWidget> FSentrySettingsCustomization::MakeGeneralSettingsStatusRow(F
 			.VAlign(VAlign_Center)
 			[
 				SNew(SButton)
-				.OnClicked_Lambda([this]() -> FReply
-				{
-					USentrySubsystem* SentrySubsystem = GEngine->GetEngineSubsystem<USentrySubsystem>();
-					SentrySubsystem->Close();
-					SentrySubsystem->Initialize();
-
-					USentrySettings* Settings = FSentryModule::Get().GetSettings();
-					Settings->ClearDirtyFlag();
-
-					return FReply::Handled();
-				})
+				.OnClicked(OnButtonClicked)
 				.Text(ButtonMessage)
 			];
 		// clang-format on
@@ -554,292 +563,38 @@ TSharedRef<SWidget> FSentrySettingsCustomization::MakeGeneralSettingsStatusRow(F
 	return Result;
 }
 
-TSharedRef<SWidget> FSentrySettingsCustomization::MakeLinuxBinariesStatusRow(FName IconName, FText Message, FText ButtonMessage)
+FReply FSentrySettingsCustomization::CompileLinuxBinaries()
 {
-	// clang-format off
-	TSharedRef<SHorizontalBox> Result = SNew(SHorizontalBox)
-		+SHorizontalBox::Slot()
-		.AutoWidth()
-		.VAlign(VAlign_Center)
-		[
-			SNew(SImage)
-	#if UE_VERSION_OLDER_THAN(5, 0, 0)
-			.Image(FEditorStyle::Get().GetBrush(IconName))
-	#else
-			.Image(FAppStyle::Get().GetBrush(IconName))
-	#endif
-		]
+	IsCompilingLinuxBinaries = true;
 
-		+SHorizontalBox::Slot()
-		.FillWidth(1.0f)
-		.Padding(16.0f, 0.0f)
-		.VAlign(VAlign_Center)
-		[
-			SNew(STextBlock)
-			.ColorAndOpacity(FLinearColor::White)
-			.ShadowColorAndOpacity(FLinearColor::Black)
-			.ShadowOffset(FVector2D::UnitVector)
-			.Text(Message)
-		];
-	// clang-format on
+	// In case the plugin installed via Epic Games launcher it's supposed to be <EngineDir>/Plugins/Marketplace/Sentry
+	const FString PluginPath = FPaths::ConvertRelativePathToFull(IPluginManager::Get().FindPlugin(TEXT("Sentry"))->GetBaseDir());
 
-	if (!ButtonMessage.IsEmpty())
-	{
-		// clang-format off
-		Result->AddSlot()
-			.AutoWidth()
-			.VAlign(VAlign_Center)
-			[
-				SNew(SButton)
-				.OnClicked_Lambda([this]() -> FReply
-				{
-					IsCompilingLinuxBinaries = true;
+	const FString TempLinuxBinariesPath = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("Intermediate"), TEXT("SentryLinuxBinaries")));
 
-					// In case the plugin installed via Epic Games launcher it's supposed to be <EngineDir>/Plugins/Marketplace/Sentry
-					const FString PluginPath = FPaths::ConvertRelativePathToFull(IPluginManager::Get().FindPlugin(TEXT("Sentry"))->GetBaseDir());
+	FString CommandLine = FString::Printf(TEXT("BuildPlugin -Plugin=\"%s/Sentry.uplugin\" -Package=\"%s\" -CreateSubFolder -TargetPlatforms=Linux"), *PluginPath, *TempLinuxBinariesPath);
 
-					const FString TempLinuxBinariesPath = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("Intermediate"), TEXT("SentryLinuxBinaries")));
-
-					FString CommandLine = FString::Printf(TEXT("BuildPlugin -Plugin=\"%s/Sentry.uplugin\" -Package=\"%s\" -CreateSubFolder -TargetPlatforms=Linux"), *PluginPath, *TempLinuxBinariesPath);
-
-					IUATHelperModule::Get().CreateUatTask(CommandLine, FText::FromString("Windows"),
-						FText::FromString("Compiling Sentry for Linux"),
-						FText::FromString("Compile Sentry Linux"),
-					#if UE_VERSION_OLDER_THAN(5, 1, 0)
-						FEditorStyle::GetBrush(TEXT("MainFrame.CookContent")),
-					#else
-						FAppStyle::GetBrush(TEXT("MainFrame.CookContent")),
-						nullptr,
-					#endif
-						[this, TempLinuxBinariesPath](FString result, double X)
-						{
-							if (result.Equals(TEXT("Completed")))
-							{
-								FPlatformFileManager::Get().GetPlatformFile().CopyDirectoryTree(*GetLinuxBinariesDirPath(),
-									*FPaths::Combine(TempLinuxBinariesPath, TEXT("Intermediate"), TEXT("Build"), TEXT("Linux")), true);
-							}
-
-							IsCompilingLinuxBinaries = false;
-						});
-
-					return FReply::Handled();
-				})
-				.Text(ButtonMessage)
-			];
-		// clang-format on
-	}
-
-	return Result;
-}
-
-TSharedRef<SWidget> FSentrySettingsCustomization::MakeSentryCliStatusRow(FName IconName, FText Message, FText ButtonMessage)
-{
-	// clang-format off
-	TSharedRef<SHorizontalBox> Result = SNew(SHorizontalBox)
-		+SHorizontalBox::Slot()
-		.AutoWidth()
-		.VAlign(VAlign_Center)
-		[
-			SNew(SImage)
-#if UE_VERSION_OLDER_THAN(5, 0, 0)
-			.Image(FEditorStyle::Get().GetBrush(IconName))
+	IUATHelperModule::Get().CreateUatTask(CommandLine, FText::FromString("Windows"),
+		FText::FromString("Compiling Sentry for Linux"),
+		FText::FromString("Compile Sentry Linux"),
+#if UE_VERSION_OLDER_THAN(5, 1, 0)
+		FEditorStyle::GetBrush(TEXT("MainFrame.CookContent")),
 #else
-			.Image(FAppStyle::Get().GetBrush(IconName))
+		FAppStyle::GetBrush(TEXT("MainFrame.CookContent")),
+		nullptr,
 #endif
-		]
-
-		+SHorizontalBox::Slot()
-		.FillWidth(1.0f)
-		.Padding(16.0f, 0.0f)
-		.VAlign(VAlign_Center)
-		[
-			SNew(STextBlock)
-			.ColorAndOpacity(FLinearColor::White)
-			.ShadowColorAndOpacity(FLinearColor::Black)
-			.ShadowOffset(FVector2D::UnitVector)
-			.Text(Message)
-		];
-	// clang-format on
-
-	if (!ButtonMessage.IsEmpty())
+		[this, TempLinuxBinariesPath](FString result, double X)
 	{
-		// clang-format off
-		Result->AddSlot()
-			.AutoWidth()
-			.VAlign(VAlign_Center)
-			[
-				SNew(SButton)
-				.OnClicked_Lambda([this]() -> FReply
-				{
-					if(CliDownloader.IsValid() && CliDownloader->GetStatus() != ESentrySymToolsStatus::Downloading)
-					{
-						CliDownloader->Download([](bool Result)
-						{
-							FNotificationInfo Info(FText::FromString(Result
-								? TEXT("Sentry symbol upload tools was configured successfully.")
-								: TEXT("Sentry symbol upload tools configuration failed.")));
-							Info.ExpireDuration = 3.0f;
-							Info.bUseSuccessFailIcons = true;
+		if (result.Equals(TEXT("Completed")))
+		{
+			FPlatformFileManager::Get().GetPlatformFile().CopyDirectoryTree(*GetLinuxBinariesDirPath(),
+				*FPaths::Combine(TempLinuxBinariesPath, TEXT("Intermediate"), TEXT("Build"), TEXT("Linux")), true);
+		}
 
-							TSharedPtr<SNotificationItem> EditorNotification = FSlateNotificationManager::Get().AddNotification(Info);
-							EditorNotification->SetCompletionState(Result ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
-						});
-					}
+		IsCompilingLinuxBinaries = false;
+	});
 
-					return FReply::Handled();
-				})
-				.Text(ButtonMessage)
-			];
-		// clang-format on
-	}
-
-	return Result;
-}
-
-TSharedRef<SWidget> FSentrySettingsCustomization::MakeCrashReporterStatusRow(FName IconName, FText Message, FText ButtonMessage)
-{
-	// clang-format off
-	TSharedRef<SHorizontalBox> Result = SNew(SHorizontalBox)
-		+SHorizontalBox::Slot()
-		.AutoWidth()
-		.VAlign(VAlign_Center)
-		[
-			SNew(SImage)
-#if UE_VERSION_OLDER_THAN(5, 0, 0)
-			.Image(FEditorStyle::Get().GetBrush(IconName))
-#else
-			.Image(FAppStyle::Get().GetBrush(IconName))
-#endif
-		]
-
-		+SHorizontalBox::Slot()
-		.FillWidth(1.0f)
-		.Padding(16.0f, 0.0f)
-		.VAlign(VAlign_Center)
-		[
-			SNew(STextBlock)
-			.ColorAndOpacity(FLinearColor::White)
-			.ShadowColorAndOpacity(FLinearColor::Black)
-			.ShadowOffset(FVector2D::UnitVector)
-			.Text(Message)
-		];
-	// clang-format on
-
-	if (!ButtonMessage.IsEmpty())
-	{
-		// clang-format off
-		Result->AddSlot()
-			.AutoWidth()
-			.VAlign(VAlign_Center)
-			[
-				SNew(SButton)
-				.OnClicked_Lambda([this]() -> FReply
-				{
-					if(CrashReporterDownloader.IsValid() && CrashReporterDownloader->GetStatus() != ESentryCrashReporterStatus::Downloading)
-					{
-						CrashReporterDownloader->Download([](bool Result)
-						{
-							FNotificationInfo Info(FText::FromString(Result
-								? TEXT("Sentry Crash Reporter was downloaded successfully.")
-								: TEXT("Sentry Crash Reporter download failed.")));
-							Info.ExpireDuration = 3.0f;
-							Info.bUseSuccessFailIcons = true;
-
-							TSharedPtr<SNotificationItem> EditorNotification = FSlateNotificationManager::Get().AddNotification(Info);
-							EditorNotification->SetCompletionState(Result ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
-
-							// The SDK resolves the crash reporter path only during initialization, so the editor has to be restarted to pick up the downloaded executable
-							if (Result)
-							{
-								if (ISettingsEditorModule* SettingsEditorModule = FModuleManager::GetModulePtr<ISettingsEditorModule>("SettingsEditor"))
-								{
-									SettingsEditorModule->OnApplicationRestartRequired();
-								}
-							}
-						});
-					}
-
-					return FReply::Handled();
-				})
-				.Text(ButtonMessage)
-			];
-		// clang-format on
-	}
-
-	return Result;
-}
-
-TSharedRef<SWidget> FSentrySettingsCustomization::MakeCrashHandlerStatusRow(FName IconName, FText Message, FText ButtonMessage)
-{
-	// clang-format off
-	TSharedRef<SHorizontalBox> Result = SNew(SHorizontalBox)
-		+SHorizontalBox::Slot()
-		.AutoWidth()
-		.VAlign(VAlign_Center)
-		[
-			SNew(SImage)
-#if UE_VERSION_OLDER_THAN(5, 0, 0)
-			.Image(FEditorStyle::Get().GetBrush(IconName))
-#else
-			.Image(FAppStyle::Get().GetBrush(IconName))
-#endif
-		]
-
-		+SHorizontalBox::Slot()
-		.FillWidth(1.0f)
-		.Padding(16.0f, 0.0f)
-		.VAlign(VAlign_Center)
-		[
-			SNew(STextBlock)
-			.ColorAndOpacity(FLinearColor::White)
-			.ShadowColorAndOpacity(FLinearColor::Black)
-			.ShadowOffset(FVector2D::UnitVector)
-			.Text(Message)
-		];
-	// clang-format on
-
-	if (!ButtonMessage.IsEmpty())
-	{
-		// clang-format off
-		Result->AddSlot()
-			.AutoWidth()
-			.VAlign(VAlign_Center)
-			[
-				SNew(SButton)
-				.OnClicked_Lambda([this]() -> FReply
-				{
-					if(CrashHandlerDownloader.IsValid() && CrashHandlerDownloader->GetStatus() != ESentryCrashHandlerStatus::Downloading)
-					{
-						CrashHandlerDownloader->Download([](bool Result)
-						{
-							FNotificationInfo Info(FText::FromString(Result
-								? TEXT("Crash handler executables were downloaded successfully.")
-								: TEXT("Crash handler executables download failed.")));
-							Info.ExpireDuration = 3.0f;
-							Info.bUseSuccessFailIcons = true;
-
-							TSharedPtr<SNotificationItem> EditorNotification = FSlateNotificationManager::Get().AddNotification(Info);
-							EditorNotification->SetCompletionState(Result ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
-
-							// The SDK resolves the crash handler path only during initialization, so the editor has to be restarted to pick up the downloaded executables
-							if (Result)
-							{
-								if (ISettingsEditorModule* SettingsEditorModule = FModuleManager::GetModulePtr<ISettingsEditorModule>("SettingsEditor"))
-								{
-									SettingsEditorModule->OnApplicationRestartRequired();
-								}
-							}
-						});
-					}
-
-					return FReply::Handled();
-				})
-				.Text(ButtonMessage)
-			];
-		// clang-format on
-	}
-
-	return Result;
+	return FReply::Handled();
 }
 
 void FSentrySettingsCustomization::UpdateProjectName()
@@ -949,34 +704,10 @@ int32 FSentrySettingsCustomization::GetLinuxBinariesStatusAsInt() const
 	return static_cast<int32>(ESentryLinuxBinariesStatus::Missing);
 }
 
-int32 FSentrySettingsCustomization::GetSentryCliStatusAsInt() const
+TSharedPtr<FSentryDependencyManager> FSentrySettingsCustomization::GetDependencyManager() const
 {
-	if (CliDownloader.IsValid())
-	{
-		return static_cast<int32>(CliDownloader->GetStatus());
-	}
-
-	return 0;
-}
-
-int32 FSentrySettingsCustomization::GetCrashHandlerStatusAsInt() const
-{
-	if (CrashHandlerDownloader.IsValid())
-	{
-		return static_cast<int32>(CrashHandlerDownloader->GetStatus());
-	}
-
-	return 0;
-}
-
-int32 FSentrySettingsCustomization::GetCrashReporterStatusAsInt() const
-{
-	if (CrashReporterDownloader.IsValid())
-	{
-		return static_cast<int32>(CrashReporterDownloader->GetStatus());
-	}
-
-	return 0;
+	USentryEditorSubsystem* EditorSubsystem = GEditor ? GEditor->GetEditorSubsystem<USentryEditorSubsystem>() : nullptr;
+	return EditorSubsystem ? EditorSubsystem->GetDependencyManager() : nullptr;
 }
 
 void OnDocumentationLinkClicked(const FSlateHyperlinkRun::FMetadata& Metadata)
