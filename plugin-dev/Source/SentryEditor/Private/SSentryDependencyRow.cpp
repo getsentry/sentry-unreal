@@ -26,6 +26,12 @@ void SSentryDependencyRow::Construct(const FArguments& InArgs, const TSharedRef<
 	Manager = InManager;
 	Dependency = InDependency;
 
+	const FString Version = Dependency->GetVersion();
+
+	DownloadDetailsText = Version.IsEmpty()
+							  ? Dependency->GetDescription()
+							  : FText::FromString(FString::Printf(TEXT("%s (%s)"), *Dependency->GetDescription().ToString(), *Version));
+
 	// clang-format off
 	ChildSlot
 	[
@@ -55,7 +61,7 @@ void SSentryDependencyRow::Construct(const FArguments& InArgs, const TSharedRef<
 			.Padding(0.0f, 2.0f, 0.0f, 0.0f)
 			[
 				SNew(STextBlock)
-				.Text(GetDetailsText())
+				.Text(this, &SSentryDependencyRow::GetDetailsText)
 				.ColorAndOpacity(FSlateColor::UseSubduedForeground())
 			]
 		]
@@ -120,11 +126,8 @@ const FSlateBrush* SSentryDependencyRow::GetIcon() const
 
 FText SSentryDependencyRow::GetDetailsText() const
 {
-	const FString Version = Dependency->GetVersion();
-
-	return Version.IsEmpty()
-			   ? Dependency->GetDescription()
-			   : FText::FromString(FString::Printf(TEXT("%s (%s)"), *Dependency->GetDescription().ToString(), *Version));
+	// The version is the one a download would fetch, files that are already in place can be of any other version
+	return Dependency->IsAvailable() ? Dependency->GetDescription() : DownloadDetailsText;
 }
 
 FText SSentryDependencyRow::GetStatusText() const

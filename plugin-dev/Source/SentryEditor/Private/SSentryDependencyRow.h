@@ -35,4 +35,6 @@ private:
 
 	TWeakPtr<FSentryDependencyManager> Manager;
 	TSharedPtr<FSentryDependencyDownloader> Dependency;
+
+	FText DownloadDetailsText;
 };
