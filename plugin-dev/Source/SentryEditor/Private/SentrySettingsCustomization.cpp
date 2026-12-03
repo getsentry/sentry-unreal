@@ -303,7 +303,7 @@ void FSentrySettingsCustomization::DrawMissingDependencyNotice(IDetailCategoryBu
 		.Visibility(TAttribute<EVisibility>::Create(TAttribute<EVisibility>::FGetter::CreateLambda([WeakDependency]() -> EVisibility
 		{
 			const TSharedPtr<FSentryDependencyDownloader> DependencyPtr = WeakDependency.Pin();
-			return DependencyPtr.IsValid() && DependencyPtr->GetStatus() != ESentryDependencyStatus::Ready ? EVisibility::Visible : EVisibility::Collapsed;
+			return DependencyPtr.IsValid() && !DependencyPtr->IsAvailable() ? EVisibility::Visible : EVisibility::Collapsed;
 		})))
 		.WholeRowWidget
 		[

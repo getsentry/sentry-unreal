@@ -67,6 +67,9 @@ public:
 
 	ESentryDependencyStatus GetStatus() const;
 
+	/** Whether the files are in place, which can also be the case while they're being downloaded again. */
+	bool IsAvailable() const;
+
 	/** Fraction of the total download size received so far or an unset value if the total size is unknown. */
 	TOptional<float> GetProgress() const;
 	int64 GetBytesReceived() const;

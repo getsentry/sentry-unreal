@@ -121,6 +121,16 @@ ESentryDependencyStatus FSentryDependencyDownloader::GetStatus() const
 		return ESentryDependencyStatus::Downloading;
 	}
 
+	if (IsAvailable())
+	{
+		return ESentryDependencyStatus::Ready;
+	}
+
+	return bLastDownloadFailed ? ESentryDependencyStatus::Failed : ESentryDependencyStatus::Missing;
+}
+
+bool FSentryDependencyDownloader::IsAvailable() const
+{
 	// Files can be replaced manually at any time so their state is re-evaluated periodically
 	const double Now = FPlatformTime::Seconds();
 	if (InstalledCacheTime == 0.0 || Now - InstalledCacheTime > InstalledCacheLifetimeSec)
@@ -129,12 +139,7 @@ ESentryDependencyStatus FSentryDependencyDownloader::GetStatus() const
 		InstalledCacheTime = Now;
 	}
 
-	if (bInstalledCache)
-	{
-		return ESentryDependencyStatus::Ready;
-	}
-
-	return bLastDownloadFailed ? ESentryDependencyStatus::Failed : ESentryDependencyStatus::Missing;
+	return bInstalledCache;
 }
 
 TOptional<float> FSentryDependencyDownloader::GetProgress() const
@@ -225,7 +230,12 @@ void FSentryDependencyDownloader::HandleRequestProgress(int32 RequestIndex, int6
 	}
 
 	Requests[RequestIndex].BytesReceived = BytesReceived;
-	Requests[RequestIndex].BytesTotal = BytesTotal;
+
+	// A redirect response reports its own small size as fully received before the actual download starts
+	if (BytesTotal > BytesReceived)
+	{
+		Requests[RequestIndex].BytesTotal = BytesTotal;
+	}
 
 	DownloadProgressDelegate.Broadcast(AsShared());
 }

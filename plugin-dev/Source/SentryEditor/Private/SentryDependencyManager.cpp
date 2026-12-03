@@ -97,7 +97,7 @@ int32 FSentryDependencyManager::GetReadyCount() const
 
 	for (const TSharedRef<FSentryDependencyDownloader>& Dependency : Dependencies)
 	{
-		if (Dependency->GetStatus() == ESentryDependencyStatus::Ready)
+		if (Dependency->IsAvailable())
 		{
 			++Count;
 		}

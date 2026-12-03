@@ -106,7 +106,7 @@ void SSentryDependencyRow::Construct(const FArguments& InArgs, const TSharedRef<
 
 const FSlateBrush* SSentryDependencyRow::GetIcon() const
 {
-	const FName IconName = Dependency->GetStatus() == ESentryDependencyStatus::Ready
+	const FName IconName = Dependency->IsAvailable()
 							   ? FName(TEXT("SettingsEditor.GoodIcon"))
 							   : FName(TEXT("SettingsEditor.WarningIcon"));
 
@@ -168,7 +168,8 @@ EVisibility SSentryDependencyRow::GetProgressVisibility() const
 
 TOptional<float> SSentryDependencyRow::GetProgress() const
 {
-	return Dependency->GetProgress();
+	// An unset value would turn the bar into a marquee which looks like a completed download
+	return Dependency->GetProgress().Get(0.0f);
 }
 
 FText SSentryDependencyRow::GetButtonText() const
