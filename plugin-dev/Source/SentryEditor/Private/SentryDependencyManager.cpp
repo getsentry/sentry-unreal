@@ -62,6 +62,8 @@ void FSentryDependencyManager::Download(const TSharedRef<FSentryDependencyDownlo
 		bBatchRestartRequired = false;
 	}
 
+	bDownloadStarted = true;
+
 	// Hold a reference since the dependency can finish synchronously
 	const TSharedRef<FSentryDependencyDownloader> DependencyRef = Dependency;
 	DependencyRef->Download();

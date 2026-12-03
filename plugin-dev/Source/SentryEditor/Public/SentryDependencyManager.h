@@ -28,6 +28,8 @@ public:
 	int32 GetReadyCount() const;
 	bool AreAllReady() const;
 	bool IsDownloading() const;
+	/** Whether any download was started since the editor was launched. */
+	bool HasDownloadActivity() const { return bDownloadStarted; }
 
 private:
 	void AddDependency(const TSharedRef<FSentryDependencyDownloader>& Dependency);
@@ -45,6 +47,8 @@ private:
 	TArray<FString> BatchFailed;
 	int32 BatchSucceeded = 0;
 	bool bBatchRestartRequired = false;
+
+	bool bDownloadStarted = false;
 
 	TSharedPtr<SNotificationItem> Notification;
 };
