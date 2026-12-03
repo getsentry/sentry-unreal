@@ -151,32 +151,6 @@ void FAndroidSentrySubsystem::InitWithSettings(const USentrySettings* settings, 
 			TryCaptureScreenshot();
 		});
 	}
-
-	if (IsEnabled() && bNdkAppHangTracking)
-	{
-		bAppIsForeground.AtomicSet(true);
-
-		// OnEndFrame is broadcast on the game thread, so the first heartbeat latches it as the
-		// monitored thread and every subsequent frame refreshes the heartbeat sentry-native watches
-		// for staleness before capturing an app-hang event.
-		OnEndFrameDelegateHandle = FCoreDelegates::OnEndFrame.AddLambda([this]()
-		{
-			// Prevent a late frame callback from rearming the watchdog after the app goes to the background.
-			if (bAppIsForeground)
-			{
-				PumpAppHangHeartbeat();
-			}
-		});
-		OnWillEnterBackgroundDelegateHandle = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddLambda([this]()
-		{
-			bAppIsForeground.AtomicSet(false);
-			PauseAppHangTracking();
-		});
-		OnHasEnteredForegroundDelegateHandle = FCoreDelegates::ApplicationHasEnteredForegroundDelegate.AddLambda([this]()
-		{
-			bAppIsForeground.AtomicSet(true);
-		});
-	}
 }
 
 void FAndroidSentrySubsystem::Close()
@@ -185,24 +159,6 @@ void FAndroidSentrySubsystem::Close()
 	{
 		FCoreDelegates::OnHandleSystemError.Remove(OnHandleSystemErrorDelegateHandle);
 		OnHandleSystemErrorDelegateHandle.Reset();
-	}
-
-	if (OnEndFrameDelegateHandle.IsValid())
-	{
-		FCoreDelegates::OnEndFrame.Remove(OnEndFrameDelegateHandle);
-		OnEndFrameDelegateHandle.Reset();
-	}
-
-	if (OnWillEnterBackgroundDelegateHandle.IsValid())
-	{
-		FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Remove(OnWillEnterBackgroundDelegateHandle);
-		OnWillEnterBackgroundDelegateHandle.Reset();
-	}
-
-	if (OnHasEnteredForegroundDelegateHandle.IsValid())
-	{
-		FCoreDelegates::ApplicationHasEnteredForegroundDelegate.Remove(OnHasEnteredForegroundDelegateHandle);
-		OnHasEnteredForegroundDelegateHandle.Reset();
 	}
 
 	FSentryJavaObjectWrapper::CallStaticMethod<void>(SentryJavaClasses::Sentry, "close", "()V");
@@ -639,6 +595,11 @@ bool FAndroidSentrySubsystem::IsNativeHangTrackingEnabled() const
 void FAndroidSentrySubsystem::PauseHangTracking()
 {
 	PauseAppHangTracking();
+}
+
+void FAndroidSentrySubsystem::HangTrackingHeartbeat()
+{
+	PumpAppHangHeartbeat();
 }
 
 FString FAndroidSentrySubsystem::GetSessionReplayDirectory() const

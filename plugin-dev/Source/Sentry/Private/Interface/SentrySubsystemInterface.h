@@ -24,6 +24,14 @@ class USentrySettings;
 
 DECLARE_DELEGATE_OneParam(FSentryScopeDelegate, TSharedPtr<ISentryScope>);
 
+/** App lifecycle events that suspend native hang tracking */
+enum class ESentryHangTrackingSuspendPolicy : uint8
+{
+	None,
+	Background,
+	BackgroundAndDeactivation
+};
+
 class ISentrySubsystem
 {
 public:
@@ -82,6 +90,8 @@ public:
 	virtual bool IsHangTrackingSupported() const = 0;
 	virtual bool IsNativeHangTrackingEnabled() const = 0;
 	virtual void PauseHangTracking() = 0;
+	virtual void HangTrackingHeartbeat() = 0;
+	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const = 0;
 	virtual FString GetDeviceType() const = 0;
 	virtual FString GetSessionReplayDirectory() const = 0;
 	virtual FString GetGameStateFilePath() const = 0;
