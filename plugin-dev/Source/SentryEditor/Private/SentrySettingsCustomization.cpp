@@ -212,9 +212,8 @@ void FSentrySettingsCustomization::DrawDependenciesSection(IDetailLayoutBuilder&
 
 	IDetailCategoryBuilder& DependenciesCategory = DetailBuilder.EditCategory(TEXT("Runtime Dependencies"));
 
-	// The section is expanded only when something needs attention, regardless of the state it was left in.
-	// It also stays expanded after a download since the details panel can be rebuilt once files are in place.
-	DependenciesCategory.InitiallyCollapsed(Manager->AreAllReady() && !Manager->HasDownloadActivity());
+	// The section is expanded only when something needs attention, regardless of the state it was left in
+	DependenciesCategory.InitiallyCollapsed(Manager->AreAllReady());
 	DependenciesCategory.RestoreExpansionState(false);
 
 	// Without the saved state the initial one is re-applied on every details tree refresh, so it has to follow the actual one
