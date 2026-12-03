@@ -53,7 +53,7 @@ void FSentryDependencyDownloader::Download()
 	Requests.Reset();
 	Requests.SetNum(Artifacts.Num());
 
-	const TWeakPtr<FSentryDependencyDownloader> WeakThis = AsShared();
+	const TWeakPtr<FSentryDependencyDownloader> WeakSelf = AsShared();
 
 	for (int32 Index = 0; Index < Artifacts.Num(); ++Index)
 	{
@@ -61,9 +61,9 @@ void FSentryDependencyDownloader::Download()
 
 		const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 
-		Request->OnProcessRequestComplete().BindLambda([WeakThis, Index, Artifact](FHttpRequestPtr HttpRequest, FHttpResponsePtr Response, bool bSucceeded)
+		Request->OnProcessRequestComplete().BindLambda([WeakSelf, Index, Artifact](FHttpRequestPtr HttpRequest, FHttpResponsePtr Response, bool bSucceeded)
 		{
-			if (const TSharedPtr<FSentryDependencyDownloader> This = WeakThis.Pin())
+			if (const TSharedPtr<FSentryDependencyDownloader> This = WeakSelf.Pin())
 			{
 				static const TArray<uint8> EmptyContent;
 				This->HandleRequestCompleted(Index, Artifact, bSucceeded && Response.IsValid(),
@@ -73,12 +73,12 @@ void FSentryDependencyDownloader::Download()
 		});
 
 #if UE_VERSION_OLDER_THAN(5, 4, 0)
-		Request->OnRequestProgress().BindLambda([WeakThis, Index](FHttpRequestPtr HttpRequest, int32 BytesSent, int32 BytesReceived)
+		Request->OnRequestProgress().BindLambda([WeakSelf, Index](FHttpRequestPtr HttpRequest, int32 BytesSent, int32 BytesReceived)
 #else
-		Request->OnRequestProgress64().BindLambda([WeakThis, Index](FHttpRequestPtr HttpRequest, uint64 BytesSent, uint64 BytesReceived)
+		Request->OnRequestProgress64().BindLambda([WeakSelf, Index](FHttpRequestPtr HttpRequest, uint64 BytesSent, uint64 BytesReceived)
 #endif
 		{
-			if (const TSharedPtr<FSentryDependencyDownloader> This = WeakThis.Pin())
+			if (const TSharedPtr<FSentryDependencyDownloader> This = WeakSelf.Pin())
 			{
 				const FHttpResponsePtr Response = HttpRequest.IsValid() ? HttpRequest->GetResponse() : nullptr;
 				This->HandleRequestProgress(Index, static_cast<int64>(BytesReceived), Response.IsValid() ? static_cast<int64>(Response->GetContentLength()) : 0);
