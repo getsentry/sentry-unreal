@@ -105,9 +105,14 @@ private:
 	void AbortRequests();
 
 	static FString FindProperty(const TArray<FString>& Lines, const FString& Key);
-	static bool SaveFile(const TArray<uint8>& Data, const FString& FilePath, bool bExecutable);
+
+	// Downloaded files are put in place only after all of them are received, so a failure can't leave a mix of versions
+	static bool StageFile(const TArray<uint8>& Data, const FString& FilePath, bool bExecutable);
+	bool CommitStagedFiles();
+	void DiscardStagedFiles();
 
 	TArray<FPendingRequest> Requests;
+	TArray<FString> StagedFiles;
 	int32 PendingCount = 0;
 	bool bDownloading = false;
 	bool bLastDownloadFailed = false;

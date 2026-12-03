@@ -28,6 +28,7 @@ static constexpr double InstalledCacheLifetimeSec = 1.0;
 FSentryDependencyDownloader::~FSentryDependencyDownloader()
 {
 	AbortRequests();
+	DiscardStagedFiles();
 }
 
 void FSentryDependencyDownloader::Download()
@@ -276,11 +277,13 @@ void FSentryDependencyDownloader::HandleRequestCompleted(int32 RequestIndex, con
 				continue;
 			}
 
-			if (!SaveFile(Content, Target.Path, Artifact.bExecutable))
+			if (!StageFile(Content, Target.Path, Artifact.bExecutable))
 			{
 				Error = FString::Printf(TEXT("can't write %s"), *Target.Path);
 				break;
 			}
+
+			StagedFiles.Add(Target.Path);
 		}
 	}
 
@@ -309,12 +312,18 @@ void FSentryDependencyDownloader::HandleRequestCompleted(int32 RequestIndex, con
 		return;
 	}
 
+	if (LastError.IsEmpty() && !CommitStagedFiles())
+	{
+		LastError = TEXT("can't replace existing files");
+	}
+
 	Finish(LastError.IsEmpty() ? ESentryDependencyDownloadResult::Succeeded : ESentryDependencyDownloadResult::Failed);
 }
 
 void FSentryDependencyDownloader::Finish(ESentryDependencyDownloadResult Result)
 {
 	AbortRequests();
+	DiscardStagedFiles();
 
 	bDownloading = false;
 	PendingCount = 0;
@@ -366,7 +375,9 @@ void FSentryDependencyDownloader::AbortRequests()
 	Requests.Reset();
 }
 
-bool FSentryDependencyDownloader::SaveFile(const TArray<uint8>& Data, const FString& FilePath, bool bExecutable)
+static const TCHAR* StagedFileSuffix = TEXT(".download");
+
+bool FSentryDependencyDownloader::StageFile(const TArray<uint8>& Data, const FString& FilePath, bool bExecutable)
 {
 	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
 
@@ -376,25 +387,53 @@ bool FSentryDependencyDownloader::SaveFile(const TArray<uint8>& Data, const FStr
 		return false;
 	}
 
-	const FString TempPath = FilePath + TEXT(".download");
+	const FString StagedPath = FilePath + StagedFileSuffix;
 
-	bool bSaved = FFileHelper::SaveArrayToFile(Data, *TempPath);
+	bool bSaved = FFileHelper::SaveArrayToFile(Data, *StagedPath);
 
 #if PLATFORM_LINUX || PLATFORM_MAC
 	if (bSaved && bExecutable)
 	{
 		struct stat FileInfo;
-		bSaved = stat(TCHAR_TO_UTF8(*TempPath), &FileInfo) == 0 &&
-				 chmod(TCHAR_TO_UTF8(*TempPath), FileInfo.st_mode | S_IXUSR | S_IXGRP | S_IXOTH) == 0;
+		bSaved = stat(TCHAR_TO_UTF8(*StagedPath), &FileInfo) == 0 &&
+				 chmod(TCHAR_TO_UTF8(*StagedPath), FileInfo.st_mode | S_IXUSR | S_IXGRP | S_IXOTH) == 0;
 	}
 #endif
 
-	bSaved = bSaved && (!PlatformFile.FileExists(*FilePath) || PlatformFile.DeleteFile(*FilePath)) && PlatformFile.MoveFile(*FilePath, *TempPath);
-
 	if (!bSaved)
 	{
-		PlatformFile.DeleteFile(*TempPath);
+		PlatformFile.DeleteFile(*StagedPath);
 	}
 
 	return bSaved;
+}
+
+bool FSentryDependencyDownloader::CommitStagedFiles()
+{
+	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
+
+	for (const FString& FilePath : StagedFiles)
+	{
+		if ((PlatformFile.FileExists(*FilePath) && !PlatformFile.DeleteFile(*FilePath)) || !PlatformFile.MoveFile(*FilePath, *(FilePath + StagedFileSuffix)))
+		{
+			UE_LOG(LogSentryDependencies, Warning, TEXT("Failed to replace %s"), *FilePath);
+			return false;
+		}
+	}
+
+	StagedFiles.Reset();
+
+	return true;
+}
+
+void FSentryDependencyDownloader::DiscardStagedFiles()
+{
+	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
+
+	for (const FString& FilePath : StagedFiles)
+	{
+		PlatformFile.DeleteFile(*(FilePath + StagedFileSuffix));
+	}
+
+	StagedFiles.Reset();
 }
