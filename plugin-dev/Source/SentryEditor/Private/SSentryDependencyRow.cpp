@@ -96,6 +96,7 @@ void SSentryDependencyRow::Construct(const FArguments& InArgs, const TSharedRef<
 			[
 				SNew(SButton)
 				.HAlign(HAlign_Center)
+				.Visibility(this, &SSentryDependencyRow::GetButtonVisibility)
 				.Text(this, &SSentryDependencyRow::GetButtonText)
 				.OnClicked(this, &SSentryDependencyRow::OnButtonClicked)
 			]
@@ -172,14 +173,17 @@ TOptional<float> SSentryDependencyRow::GetProgress() const
 	return Dependency->GetProgress().Get(0.0f);
 }
 
+EVisibility SSentryDependencyRow::GetButtonVisibility() const
+{
+	return Dependency->GetStatus() == ESentryDependencyStatus::Ready ? EVisibility::Hidden : EVisibility::Visible;
+}
+
 FText SSentryDependencyRow::GetButtonText() const
 {
 	switch (Dependency->GetStatus())
 	{
 	case ESentryDependencyStatus::Downloading:
 		return FText::FromString(TEXT("Cancel"));
-	case ESentryDependencyStatus::Ready:
-		return FText::FromString(TEXT("Re-download"));
 	case ESentryDependencyStatus::Failed:
 		return FText::FromString(TEXT("Retry"));
 	default:

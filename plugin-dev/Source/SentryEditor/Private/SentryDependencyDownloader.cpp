@@ -257,6 +257,10 @@ void FSentryDependencyDownloader::HandleRequestCompleted(int32 RequestIndex, con
 	{
 		Error = FString::Printf(TEXT("HTTP %d"), ResponseCode);
 	}
+	else if (Content.Num() == 0)
+	{
+		Error = TEXT("empty response");
+	}
 	else
 	{
 		for (const FSentryDependencyTarget& Target : Artifact.Targets)
