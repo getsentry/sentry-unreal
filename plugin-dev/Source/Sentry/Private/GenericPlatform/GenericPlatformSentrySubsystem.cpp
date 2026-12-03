@@ -796,11 +796,6 @@ void FGenericPlatformSentrySubsystem::InitWithSettings(const USentrySettings* se
 	isStackTraceEnabled = settings->AttachStacktrace;
 	isPiiAttachmentEnabled = settings->SendDefaultPii;
 
-	if (bNativeHangTracking && isEnabled)
-	{
-		ConfigureAppHangTracking();
-	}
-
 #ifdef USE_SENTRY_SESSION_REPLAY
 	if (isEnabled && settings->AttachSessionReplay)
 	{
@@ -832,8 +827,6 @@ void FGenericPlatformSentrySubsystem::InitWithSettings(const USentrySettings* se
 
 void FGenericPlatformSentrySubsystem::Close()
 {
-	ResetAppHangTracking();
-
 	isEnabled = false;
 
 	PooledCrashEvent.Reset();
@@ -1364,6 +1357,16 @@ void FGenericPlatformSentrySubsystem::PauseHangTracking()
 	sentry_app_hang_pause();
 }
 
+void FGenericPlatformSentrySubsystem::HangTrackingHeartbeat()
+{
+	sentry_app_hang_heartbeat();
+}
+
+ESentryHangTrackingSuspendPolicy FGenericPlatformSentrySubsystem::GetHangTrackingSuspendPolicy() const
+{
+	return ESentryHangTrackingSuspendPolicy::None;
+}
+
 FString FGenericPlatformSentrySubsystem::GetSessionReplayDirectory() const
 {
 	return FPaths::ConvertRelativePathToFull(FPaths::Combine(GetDatabasePath(), TEXT("replays")));
@@ -1474,28 +1477,6 @@ void FGenericPlatformSentrySubsystem::CaptureGpuCrashEvent()
 	SetEventCrashType(GpuCrashEvent, ECrashContextType::GPUCrash);
 
 	sentry_capture_event(GpuCrashEvent);
-}
-
-void FGenericPlatformSentrySubsystem::ConfigureAppHangTracking()
-{
-	// OnEndFrame is broadcast on the game thread, so the first invocation latches it as the monitored
-	// thread and every subsequent frame refreshes the heartbeat the daemon watches for staleness
-	AppHangHeartbeatHandle = FCoreDelegates::OnEndFrame.AddLambda([this]()
-	{
-		if (IsAppHangTrackingActive())
-		{
-			sentry_app_hang_heartbeat();
-		}
-	});
-}
-
-void FGenericPlatformSentrySubsystem::ResetAppHangTracking()
-{
-	if (AppHangHeartbeatHandle.IsValid())
-	{
-		FCoreDelegates::OnEndFrame.Remove(AppHangHeartbeatHandle);
-		AppHangHeartbeatHandle.Reset();
-	}
 }
 
 void FGenericPlatformSentrySubsystem::ConfigureCrashReporterAppearance(const USentrySettings* Settings)

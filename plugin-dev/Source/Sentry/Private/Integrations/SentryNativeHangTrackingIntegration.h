@@ -4,12 +4,15 @@
 
 #include "Integrations/SentryIntegration.h"
 
+#include "HAL/ThreadSafeBool.h"
+
 class ISentrySubsystem;
 class UWorld;
 
 /**
- * Pauses hang tracking of the underlying platform SDK during map loads, seamless travel
- * and blocking level streaming, which stall the game thread for one long frame by design.
+ * Drives hang tracking of the underlying platform SDK: sends the per-frame heartbeat and pauses
+ * tracking while the app is suspended and during map loads, seamless travel and blocking level
+ * streaming, which stall the game thread for one long frame by design.
  */
 class FSentryNativeHangTrackingIntegration final : public ISentryIntegration
 {
@@ -22,6 +25,11 @@ public:
 	virtual void Teardown() override;
 
 private:
+	void OnEndFrame();
+	void OnWillDeactivate();
+	void OnHasReactivated();
+	void OnWillEnterBackground();
+	void OnHasEnteredForeground();
 	void OnPreLoadMap(const FString& MapName);
 	void OnSeamlessTravelTransition(UWorld* World);
 	void OnAsyncLoadingFlush();
@@ -29,4 +37,7 @@ private:
 	static bool IsInBlockingLevelStreaming();
 
 	TSharedRef<ISentrySubsystem> NativeImpl;
+
+	FThreadSafeBool bAppIsActive;
+	FThreadSafeBool bAppIsForeground;
 };

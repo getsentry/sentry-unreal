@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include "HAL/ThreadSafeBool.h"
 #include "Interface/SentrySubsystemInterface.h"
 
 class FAndroidSentrySubsystem : public ISentrySubsystem
@@ -62,6 +61,8 @@ public:
 	virtual bool IsHangTrackingSupported() const override;
 	virtual bool IsNativeHangTrackingEnabled() const override;
 	virtual void PauseHangTracking() override;
+	virtual void HangTrackingHeartbeat() override;
+	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override;
 	virtual FString GetDeviceType() const override { return TEXT("Handheld"); }
 	virtual FString GetSessionReplayDirectory() const override;
 	virtual FString GetGameStateFilePath() const override;
@@ -77,15 +78,11 @@ private:
 	void (*AppHangPauseFunc)() = nullptr;
 
 	bool bNdkAppHangTracking = false;
-	FThreadSafeBool bAppIsForeground;
 
 	bool isScreenshotAttachmentEnabled = false;
 	bool isGameStateBackedUp = false;
 
 	FDelegateHandle OnHandleSystemErrorDelegateHandle;
-	FDelegateHandle OnEndFrameDelegateHandle;
-	FDelegateHandle OnWillEnterBackgroundDelegateHandle;
-	FDelegateHandle OnHasEnteredForegroundDelegateHandle;
 };
 
 typedef FAndroidSentrySubsystem FPlatformSentrySubsystem;

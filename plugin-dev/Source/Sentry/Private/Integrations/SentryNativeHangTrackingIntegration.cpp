@@ -25,6 +25,26 @@ bool FSentryNativeHangTrackingIntegration::Setup(const USentrySettings& Settings
 		return false;
 	}
 
+	bAppIsActive.AtomicSet(true);
+	bAppIsForeground.AtomicSet(true);
+
+	// OnEndFrame is broadcast on the game thread, so the first heartbeat latches it as the monitored thread
+	FCoreDelegates::OnEndFrame.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnEndFrame);
+
+	const ESentryHangTrackingSuspendPolicy SuspendPolicy = NativeImpl->GetHangTrackingSuspendPolicy();
+
+	if (SuspendPolicy != ESentryHangTrackingSuspendPolicy::None)
+	{
+		FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnWillEnterBackground);
+		FCoreDelegates::ApplicationHasEnteredForegroundDelegate.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnHasEnteredForeground);
+	}
+
+	if (SuspendPolicy == ESentryHangTrackingSuspendPolicy::BackgroundAndDeactivation)
+	{
+		FCoreDelegates::ApplicationWillDeactivateDelegate.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnWillDeactivate);
+		FCoreDelegates::ApplicationHasReactivatedDelegate.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnHasReactivated);
+	}
+
 	FCoreUObjectDelegates::PreLoadMap.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnPreLoadMap);
 	FCoreDelegates::OnAsyncLoadingFlush.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnAsyncLoadingFlush);
 	FWorldDelegates::OnSeamlessTravelTransition.AddRaw(this, &FSentryNativeHangTrackingIntegration::OnSeamlessTravelTransition);
@@ -34,9 +54,45 @@ bool FSentryNativeHangTrackingIntegration::Setup(const USentrySettings& Settings
 
 void FSentryNativeHangTrackingIntegration::Teardown()
 {
+	FCoreDelegates::OnEndFrame.RemoveAll(this);
+	FCoreDelegates::ApplicationWillEnterBackgroundDelegate.RemoveAll(this);
+	FCoreDelegates::ApplicationHasEnteredForegroundDelegate.RemoveAll(this);
+	FCoreDelegates::ApplicationWillDeactivateDelegate.RemoveAll(this);
+	FCoreDelegates::ApplicationHasReactivatedDelegate.RemoveAll(this);
 	FCoreUObjectDelegates::PreLoadMap.RemoveAll(this);
 	FCoreDelegates::OnAsyncLoadingFlush.RemoveAll(this);
 	FWorldDelegates::OnSeamlessTravelTransition.RemoveAll(this);
+}
+
+void FSentryNativeHangTrackingIntegration::OnEndFrame()
+{
+	// A late frame must not rearm the watchdog after the app is suspended
+	if (bAppIsActive && bAppIsForeground)
+	{
+		NativeImpl->HangTrackingHeartbeat();
+	}
+}
+
+void FSentryNativeHangTrackingIntegration::OnWillDeactivate()
+{
+	bAppIsActive.AtomicSet(false);
+	NativeImpl->PauseHangTracking();
+}
+
+void FSentryNativeHangTrackingIntegration::OnHasReactivated()
+{
+	bAppIsActive.AtomicSet(true);
+}
+
+void FSentryNativeHangTrackingIntegration::OnWillEnterBackground()
+{
+	bAppIsForeground.AtomicSet(false);
+	NativeImpl->PauseHangTracking();
+}
+
+void FSentryNativeHangTrackingIntegration::OnHasEnteredForeground()
+{
+	bAppIsForeground.AtomicSet(true);
 }
 
 void FSentryNativeHangTrackingIntegration::OnPreLoadMap(const FString& MapName)

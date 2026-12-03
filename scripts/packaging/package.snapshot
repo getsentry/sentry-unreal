@@ -165,6 +165,7 @@ Source/Sentry/Private/HAL/PlatformSentrySubsystem.h
 Source/Sentry/Private/HAL/PlatformSentryTransaction.h
 Source/Sentry/Private/HAL/PlatformSentryTransactionContext.h
 Source/Sentry/Private/HAL/PlatformSentryUser.h
+Source/Sentry/Private/HangTracking/SentryHangTrackingSuspendPolicy.h
 Source/Sentry/Private/HangTracking/SentryHangWatcher.cpp
 Source/Sentry/Private/HangTracking/SentryHangWatcher.h
 Source/Sentry/Private/Integrations/SentryAssertTrackingIntegration.cpp

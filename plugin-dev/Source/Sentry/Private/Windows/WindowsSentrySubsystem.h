@@ -12,6 +12,7 @@ public:
 	virtual void InitWithSettings(const USentrySettings* Settings, const FSentryCallbackHandlers& CallbackHandlers) override;
 
 	virtual bool IsHangTrackingSupported() const override { return true; }
+	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override;
 	virtual FString GetDeviceType() const override;
 
 protected:
@@ -25,10 +26,6 @@ protected:
 
 	virtual bool IsScreenshotSupported() const override { return true; }
 	virtual bool IsOutOfProcessScreenshotEnabled() const override { return bOutOfProcessScreenshots; }
-
-	virtual void ConfigureAppHangTracking() override;
-	virtual void ResetAppHangTracking() override;
-	virtual bool IsAppHangTrackingActive() const override;
 
 private:
 	/** Whether running under Wine or Proton */
