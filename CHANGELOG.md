@@ -4,10 +4,12 @@
 
 ### Features
 
+- Add Runtime Dependencies section to plugin settings for downloading missing crash handlers, Sentry Crash Reporter and Sentry CLI ([#1755](https://github.com/getsentry/sentry-unreal/pull/1755))
 - Use the custom Sentry Crash Reporter logo as its window and taskbar icon on Windows ([#1749](https://github.com/getsentry/sentry-unreal/pull/1749))
 
 ### Fixes
 
+- Fix plugin settings downloads being interrupted by leaving the settings page ([#1755](https://github.com/getsentry/sentry-unreal/pull/1755))
 - Fix native hang tracking reporting map loads, seamless travel and blocking level streaming as app hangs ([#1751](https://github.com/getsentry/sentry-unreal/pull/1751))
 
 ### Dependencies
