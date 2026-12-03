@@ -12,7 +12,7 @@ public:
 	virtual void InitWithSettings(const USentrySettings* Settings, const FSentryCallbackHandlers& CallbackHandlers) override;
 
 	virtual bool IsHangTrackingSupported() const override { return true; }
-	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override { return ESentryHangTrackingSuspendPolicy::None; }
+	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override;
 	virtual FString GetDeviceType() const override;
 
 protected:

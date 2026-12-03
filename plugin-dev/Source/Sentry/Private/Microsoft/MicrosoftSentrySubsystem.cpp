@@ -168,6 +168,11 @@ void FMicrosoftSentrySubsystem::Close()
 	FGenericPlatformSentrySubsystem::Close();
 }
 
+ESentryHangTrackingSuspendPolicy FMicrosoftSentrySubsystem::GetHangTrackingSuspendPolicy() const
+{
+	return ESentryHangTrackingSuspendPolicy::BackgroundAndDeactivation;
+}
+
 #include "Microsoft/HideMicrosoftPlatformTypes.h"
 
 #endif // USE_SENTRY_NATIVE

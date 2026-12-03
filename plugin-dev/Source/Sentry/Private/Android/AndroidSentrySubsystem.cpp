@@ -602,6 +602,11 @@ void FAndroidSentrySubsystem::HangTrackingHeartbeat()
 	PumpAppHangHeartbeat();
 }
 
+ESentryHangTrackingSuspendPolicy FAndroidSentrySubsystem::GetHangTrackingSuspendPolicy() const
+{
+	return ESentryHangTrackingSuspendPolicy::Background;
+}
+
 FString FAndroidSentrySubsystem::GetSessionReplayDirectory() const
 {
 	// Session replay on Android is recorded by sentry-java itself

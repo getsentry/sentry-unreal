@@ -62,7 +62,7 @@ public:
 	virtual bool IsNativeHangTrackingEnabled() const override;
 	virtual void PauseHangTracking() override;
 	virtual void HangTrackingHeartbeat() override;
-	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override { return ESentryHangTrackingSuspendPolicy::Background; }
+	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override;
 	virtual FString GetDeviceType() const override { return TEXT("Handheld"); }
 	virtual FString GetSessionReplayDirectory() const override;
 	virtual FString GetGameStateFilePath() const override;

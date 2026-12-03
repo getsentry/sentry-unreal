@@ -8,6 +8,7 @@
 #include "SentryTransactionOptions.h"
 #include "SentryVariant.h"
 
+#include "HangTracking/SentryHangTrackingSuspendPolicy.h"
 #include "Utils/SentryCallbackHandlers.h"
 
 class ISentryAttachment;
@@ -23,14 +24,6 @@ class ISentryScope;
 class USentrySettings;
 
 DECLARE_DELEGATE_OneParam(FSentryScopeDelegate, TSharedPtr<ISentryScope>);
-
-/** App lifecycle events that suspend native hang tracking */
-enum class ESentryHangTrackingSuspendPolicy : uint8
-{
-	None,
-	Background,
-	BackgroundAndDeactivation
-};
 
 class ISentrySubsystem
 {

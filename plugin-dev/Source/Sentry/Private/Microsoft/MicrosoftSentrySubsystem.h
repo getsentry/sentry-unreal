@@ -14,7 +14,7 @@ public:
 	virtual void InitWithSettings(const USentrySettings* settings, const FSentryCallbackHandlers& callbackHandlers) override;
 	virtual void Close() override;
 
-	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override { return ESentryHangTrackingSuspendPolicy::BackgroundAndDeactivation; }
+	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override;
 
 protected:
 	virtual void ConfigureDatabasePath(sentry_options_t* Options) override;

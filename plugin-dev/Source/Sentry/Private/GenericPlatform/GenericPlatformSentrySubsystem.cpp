@@ -1362,6 +1362,11 @@ void FGenericPlatformSentrySubsystem::HangTrackingHeartbeat()
 	sentry_app_hang_heartbeat();
 }
 
+ESentryHangTrackingSuspendPolicy FGenericPlatformSentrySubsystem::GetHangTrackingSuspendPolicy() const
+{
+	return ESentryHangTrackingSuspendPolicy::None;
+}
+
 FString FGenericPlatformSentrySubsystem::GetSessionReplayDirectory() const
 {
 	return FPaths::ConvertRelativePathToFull(FPaths::Combine(GetDatabasePath(), TEXT("replays")));
