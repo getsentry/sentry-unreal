@@ -174,12 +174,6 @@ TOptional<float> FSentryDependencyDownloader::GetProgress() const
 
 	for (const FPendingRequest& Request : Requests)
 	{
-		// A failed request never reports its size and must not hide the progress of the remaining ones
-		if (Request.bFailed)
-		{
-			continue;
-		}
-
 		if (Request.BytesTotal <= 0)
 		{
 			return TOptional<float>();
@@ -310,17 +304,12 @@ void FSentryDependencyDownloader::HandleRequestCompleted(int32 RequestIndex, con
 	{
 		UE_LOG(LogSentryDependencies, Warning, TEXT("Failed to download %s: %s"), *Artifact.Url, *Error);
 
-		if (LastError.IsEmpty())
-		{
-			LastError = Error;
-		}
-
-		if (Requests.IsValidIndex(RequestIndex))
-		{
-			Requests[RequestIndex].bFailed = true;
-		}
+		// Nothing is put in place unless all files are received, so there is no point in waiting for the remaining ones
+		Fail(Error);
+		return;
 	}
-	else if (Requests.IsValidIndex(RequestIndex))
+
+	if (Requests.IsValidIndex(RequestIndex))
 	{
 		Requests[RequestIndex].BytesReceived = Content.Num();
 		Requests[RequestIndex].BytesTotal = Content.Num();
