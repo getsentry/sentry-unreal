@@ -457,22 +457,33 @@ bool FSentryDependencyDownloader::ReplaceFile(const FString& FilePath, const FSt
 {
 	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
 
-	if (PlatformFile.FileExists(*FilePath) && !PlatformFile.DeleteFile(*FilePath))
+	if (!PlatformFile.FileExists(*FilePath))
 	{
-		// An executable which is in use (e.g. the crash handler of the running editor) can't be deleted but can be renamed.
-		// It's removed on the next editor start.
-		FString StalePath = FilePath + StaleFileSuffix;
-
-		if (PlatformFile.FileExists(*StalePath) && !PlatformFile.DeleteFile(*StalePath))
-		{
-			StalePath = FilePath + TEXT(".") + FGuid::NewGuid().ToString() + StaleFileSuffix;
-		}
-
-		if (!PlatformFile.MoveFile(*StalePath, *FilePath))
-		{
-			return false;
-		}
+		return PlatformFile.MoveFile(*FilePath, *NewFilePath);
 	}
 
-	return PlatformFile.MoveFile(*FilePath, *NewFilePath);
+	// The existing file is moved aside instead of being deleted so that it can be put back if the new one can't take its place.
+	// This also works for an executable which is in use (e.g. the crash handler of the running editor) as it can't be deleted but can be renamed.
+	FString StalePath = FilePath + StaleFileSuffix;
+
+	if (PlatformFile.FileExists(*StalePath) && !PlatformFile.DeleteFile(*StalePath))
+	{
+		StalePath = FilePath + TEXT(".") + FGuid::NewGuid().ToString() + StaleFileSuffix;
+	}
+
+	if (!PlatformFile.MoveFile(*StalePath, *FilePath))
+	{
+		return false;
+	}
+
+	if (!PlatformFile.MoveFile(*FilePath, *NewFilePath))
+	{
+		PlatformFile.MoveFile(*FilePath, *StalePath);
+		return false;
+	}
+
+	// A file which is in use stays until the next editor start
+	PlatformFile.DeleteFile(*StalePath);
+
+	return true;
 }
