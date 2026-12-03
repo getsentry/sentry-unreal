@@ -12,6 +12,7 @@ public class SentryEditor : ModuleRules
             new string[]
             {
                 "Core",
+                "EditorSubsystem",
             }
         );
 
@@ -21,7 +22,6 @@ public class SentryEditor : ModuleRules
                 "CoreUObject",
                 "Engine",
                 "UnrealEd",
-                "EditorSubsystem",
                 "Slate",
                 "SlateCore",
                 "EditorStyle",
