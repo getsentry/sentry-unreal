@@ -95,6 +95,7 @@ private:
 		TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> Request;
 		int64 BytesReceived = 0;
 		int64 BytesTotal = 0;
+		bool bFailed = false;
 	};
 
 	void HandleRequestProgress(int32 RequestIndex, int64 BytesReceived, int64 BytesTotal);
