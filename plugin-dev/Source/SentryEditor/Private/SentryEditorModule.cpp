@@ -41,3 +41,5 @@ FSentryEditorModule& FSentryEditorModule::Get()
 #undef LOCTEXT_NAMESPACE
 
 IMPLEMENT_MODULE(FSentryEditorModule, SentryEditor)
+
+DEFINE_LOG_CATEGORY(LogSentryEditor);

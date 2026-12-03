@@ -2,12 +2,11 @@
 
 #include "SentryEditorLibrary.h"
 
+#include "SentryEditorModule.h"
 #include "SentryModule.h"
 #include "SentrySettings.h"
 
 #include "UObject/UnrealType.h"
-
-DEFINE_LOG_CATEGORY_STATIC(LogSentryEditor, Log, All);
 
 namespace
 {

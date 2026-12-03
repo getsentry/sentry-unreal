@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Sentry. All Rights Reserved.
 
 #include "SentryDependencyDownloader.h"
+#include "SentryEditorModule.h"
 
 #include "HAL/FileManager.h"
 #include "HttpModule.h"
@@ -21,8 +22,6 @@
 #if PLATFORM_LINUX || PLATFORM_MAC
 #include <sys/stat.h>
 #endif
-
-DEFINE_LOG_CATEGORY_STATIC(LogSentryDependencies, Log, All);
 
 static constexpr float DependencyDownloadTimeoutSec = 600.0f;
 static constexpr double InstalledCacheLifetimeSec = 1.0;
@@ -98,7 +97,7 @@ void FSentryDependencyDownloader::Download()
 		Requests[Index].Request = Request;
 	}
 
-	UE_LOG(LogSentryDependencies, Log, TEXT("Downloading %s (%s)"), *GetDisplayName().ToString(), *GetVersion());
+	UE_LOG(LogSentryEditor, Log, TEXT("Downloading %s (%s)"), *GetDisplayName().ToString(), *GetVersion());
 
 	// Requests are started only after all of them are registered since a request can complete synchronously
 	for (int32 Index = 0; bDownloading && Index < Requests.Num(); ++Index)
@@ -137,7 +136,7 @@ void FSentryDependencyDownloader::Cancel()
 		return;
 	}
 
-	UE_LOG(LogSentryDependencies, Log, TEXT("%s download was cancelled"), *GetDisplayName().ToString());
+	UE_LOG(LogSentryEditor, Log, TEXT("%s download was cancelled"), *GetDisplayName().ToString());
 
 	Finish(ESentryDependencyDownloadResult::Cancelled);
 }
@@ -305,7 +304,7 @@ void FSentryDependencyDownloader::HandleRequestCompleted(int32 RequestIndex, con
 
 	if (!Error.IsEmpty())
 	{
-		UE_LOG(LogSentryDependencies, Warning, TEXT("Failed to download %s: %s"), *Artifact.Url, *Error);
+		UE_LOG(LogSentryEditor, Warning, TEXT("Failed to download %s: %s"), *Artifact.Url, *Error);
 
 		// Nothing is put in place unless all files are received, so there is no point in waiting for the remaining ones
 		Fail(Error);
@@ -350,11 +349,11 @@ void FSentryDependencyDownloader::Finish(ESentryDependencyDownloadResult Result)
 
 	if (Result == ESentryDependencyDownloadResult::Succeeded)
 	{
-		UE_LOG(LogSentryDependencies, Log, TEXT("%s was downloaded successfully"), *GetDisplayName().ToString());
+		UE_LOG(LogSentryEditor, Log, TEXT("%s was downloaded successfully"), *GetDisplayName().ToString());
 	}
 	else if (Result == ESentryDependencyDownloadResult::Failed)
 	{
-		UE_LOG(LogSentryDependencies, Warning, TEXT("%s download failed: %s"), *GetDisplayName().ToString(), *LastError);
+		UE_LOG(LogSentryEditor, Warning, TEXT("%s download failed: %s"), *GetDisplayName().ToString(), *LastError);
 	}
 
 	DownloadFinishedDelegate.Broadcast(AsShared(), Result);
@@ -423,7 +422,7 @@ bool FSentryDependencyDownloader::CommitStagedFiles()
 	{
 		if (!ReplaceFile(FilePath, FilePath + StagedFileSuffix))
 		{
-			UE_LOG(LogSentryDependencies, Warning, TEXT("Failed to replace %s"), *FilePath);
+			UE_LOG(LogSentryEditor, Warning, TEXT("Failed to replace %s"), *FilePath);
 			return false;
 		}
 	}
