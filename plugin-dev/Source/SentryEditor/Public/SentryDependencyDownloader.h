@@ -57,7 +57,7 @@ public:
 	void Download();
 	void Cancel();
 
-	/** Removes files left by previous downloads, such as replaced executables which were in use at that time. */
+	/** Removes files left by previous downloads: replaced executables which were in use at that time and unfinished downloads. */
 	void RemoveStaleFiles() const;
 
 	ESentryDependencyStatus GetStatus() const;

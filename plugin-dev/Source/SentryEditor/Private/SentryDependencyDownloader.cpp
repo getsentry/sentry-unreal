@@ -123,6 +123,9 @@ void FSentryDependencyDownloader::RemoveStaleFiles() const
 			{
 				FileManager.Delete(*FPaths::Combine(FPaths::GetPath(TargetPath), StaleFile), false, true, true);
 			}
+
+			// Left behind when the editor is closed in the middle of a download
+			FileManager.Delete(*(TargetPath + StagedFileSuffix), false, true, true);
 		}
 	}
 }
