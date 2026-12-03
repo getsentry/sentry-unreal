@@ -15,6 +15,9 @@
 - Bump Crash Reporter from v0.3.6 to v0.4.0 ([#1750](https://github.com/getsentry/sentry-unreal/pull/1750))
   - [changelog](https://github.com/getsentry/sentry-desktop-crash-reporter/blob/main/CHANGELOG.md#040)
   - [diff](https://github.com/getsentry/sentry-desktop-crash-reporter/compare/0.3.6...0.4.0)
+- Bump Java SDK from v8.66.0 to v8.67.0 ([#1753](https://github.com/getsentry/sentry-unreal/pull/1753))
+  - [changelog](https://github.com/getsentry/sentry-java/blob/main/CHANGELOG.md#8670)
+  - [diff](https://github.com/getsentry/sentry-java/compare/8.66.0...8.67.0)
 
 ## 1.28.0
 
