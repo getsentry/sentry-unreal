@@ -79,9 +79,6 @@ public:
 	FOnDownloadFinished& OnDownloadFinished() { return DownloadFinishedDelegate; }
 	FOnDownloadProgress& OnDownloadProgress() { return DownloadProgressDelegate; }
 
-	/** Gets the value of the given key from a `key=value` formatted list of lines. */
-	static FString FindProperty(const TArray<FString>& Lines, const FString& Key);
-
 protected:
 	virtual TArray<FSentryDependencyArtifact> GetArtifacts() const = 0;
 	virtual bool IsInstalled() const = 0;
@@ -106,6 +103,7 @@ private:
 	void Fail(const FString& Error);
 	void AbortRequests();
 
+	static FString FindProperty(const TArray<FString>& Lines, const FString& Key);
 	static bool SaveFile(const TArray<uint8>& Data, const FString& FilePath, bool bExecutable);
 
 	TArray<FPendingRequest> Requests;

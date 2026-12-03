@@ -360,7 +360,6 @@ Source/SentryEditor/Private/SentryShaderSymbolsCommandlet.cpp
 Source/SentryEditor/Private/SentrySymToolsDownloader.cpp
 Source/SentryEditor/Private/SSentryDependencyRow.cpp
 Source/SentryEditor/Private/SSentryDependencyRow.h
-Source/SentryEditor/Private/Tests/SentryDependencyDownloader.spec.cpp
 Source/SentryEditor/Private/Tests/SentryEditorLibrary.spec.cpp
 Source/SentryEditor/Public/SentryCrashHandlerDownloader.h
 Source/SentryEditor/Public/SentryCrashReporterDownloader.h
