@@ -58,7 +58,7 @@ void FSentryDependencyManager::Download(const TSharedRef<FSentryDependencyDownlo
 	if (!IsDownloading())
 	{
 		BatchFailed.Reset();
-		BatchSucceeded = 0;
+		BatchSucceeded.Reset();
 		bBatchRestartRequired = false;
 	}
 
@@ -134,7 +134,7 @@ void FSentryDependencyManager::HandleDownloadFinished(const TSharedRef<FSentryDe
 {
 	if (Result == ESentryDependencyDownloadResult::Succeeded)
 	{
-		++BatchSucceeded;
+		BatchSucceeded.Add(Dependency->GetDisplayName().ToString());
 		bBatchRestartRequired |= Dependency->IsRestartRequired();
 	}
 	else if (Result == ESentryDependencyDownloadResult::Failed)
@@ -223,9 +223,9 @@ void FSentryDependencyManager::CompleteNotification()
 		Notification->SetText(FText::FromString(FString::Printf(TEXT("Sentry dependencies download failed: %s. See Output Log for details."), *FString::Join(BatchFailed, TEXT(", ")))));
 		Notification->SetCompletionState(SNotificationItem::CS_Fail);
 	}
-	else if (BatchSucceeded > 0)
+	else if (BatchSucceeded.Num() > 0)
 	{
-		Notification->SetText(FText::FromString(TEXT("Sentry dependencies were downloaded successfully.")));
+		Notification->SetText(FText::FromString(FString::Printf(TEXT("Sentry dependencies downloaded: %s."), *FString::Join(BatchSucceeded, TEXT(", ")))));
 		Notification->SetCompletionState(SNotificationItem::CS_Success);
 	}
 	else

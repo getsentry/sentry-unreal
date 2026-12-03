@@ -43,7 +43,7 @@ private:
 
 	// Results of the downloads started since the progress notification was shown
 	TArray<FString> BatchFailed;
-	int32 BatchSucceeded = 0;
+	TArray<FString> BatchSucceeded;
 	bool bBatchRestartRequired = false;
 
 	TSharedPtr<SNotificationItem> Notification;
