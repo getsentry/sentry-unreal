@@ -52,8 +52,8 @@ TArray<FSentryDependencyArtifact> FSentryCrashReporterDownloader::GetArtifacts()
 	{
 		FSentryDependencyArtifact Artifact;
 		Artifact.Url = FString::Printf(TEXT("%s/releases/download/%s/sentry-desktop-crash-reporter-%s-%s.exe"), *Repo, *Version, *Version, Platform.RuntimeId);
-		Artifact.Targets.Add({ GetThirdPartyPath(Platform.Name), true });
-		Artifact.Targets.Add({ GetBinariesPath(Platform.Name), true });
+		Artifact.TargetPaths.Add(GetThirdPartyPath(Platform.Name));
+		Artifact.TargetPaths.Add(GetBinariesPath(Platform.Name));
 
 		Artifacts.Add(Artifact);
 	}

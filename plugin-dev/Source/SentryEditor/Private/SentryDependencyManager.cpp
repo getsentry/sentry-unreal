@@ -127,6 +127,8 @@ void FSentryDependencyManager::AddDependency(const TSharedRef<FSentryDependencyD
 	Dependency->OnDownloadFinished().AddRaw(this, &FSentryDependencyManager::HandleDownloadFinished);
 	Dependency->OnDownloadProgress().AddRaw(this, &FSentryDependencyManager::HandleDownloadProgress);
 
+	Dependency->RemoveStaleFiles();
+
 	Dependencies.Add(Dependency);
 }
 

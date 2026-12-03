@@ -52,7 +52,7 @@ TArray<FSentryDependencyArtifact> FSentrySymToolsDownloader::GetArtifacts() cons
 
 	FSentryDependencyArtifact Artifact;
 	Artifact.Url = FString::Printf(TEXT("%s/releases/download/%s/%s"), *Repo, *Version, *SentryCliExecName);
-	Artifact.Targets.Add({ GetSentryCliPath(), true });
+	Artifact.TargetPaths.Add(GetSentryCliPath());
 	Artifact.bExecutable = true;
 
 	Artifacts.Add(Artifact);

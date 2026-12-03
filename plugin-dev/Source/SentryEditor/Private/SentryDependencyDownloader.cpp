@@ -2,12 +2,14 @@
 
 #include "SentryDependencyDownloader.h"
 
+#include "HAL/FileManager.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
 #include "Interfaces/IPluginManager.h"
 #include "Misc/EngineVersionComparison.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Guid.h"
 #include "Misc/Paths.h"
 
 #if UE_VERSION_OLDER_THAN(5, 0, 0)
@@ -24,6 +26,9 @@ DEFINE_LOG_CATEGORY_STATIC(LogSentryDependencies, Log, All);
 
 static constexpr float DependencyDownloadTimeoutSec = 600.0f;
 static constexpr double InstalledCacheLifetimeSec = 1.0;
+
+static const TCHAR* StagedFileSuffix = TEXT(".download");
+static const TCHAR* StaleFileSuffix = TEXT(".old");
 
 FSentryDependencyDownloader::~FSentryDependencyDownloader()
 {
@@ -100,6 +105,25 @@ void FSentryDependencyDownloader::Download()
 	{
 		const TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> Request = Requests[Index].Request;
 		Request->ProcessRequest();
+	}
+}
+
+void FSentryDependencyDownloader::RemoveStaleFiles() const
+{
+	IFileManager& FileManager = IFileManager::Get();
+
+	for (const FSentryDependencyArtifact& Artifact : GetArtifacts())
+	{
+		for (const FString& TargetPath : Artifact.TargetPaths)
+		{
+			TArray<FString> StaleFiles;
+			FileManager.FindFiles(StaleFiles, *(TargetPath + TEXT("*") + StaleFileSuffix), true, false);
+
+			for (const FString& StaleFile : StaleFiles)
+			{
+				FileManager.Delete(*FPaths::Combine(FPaths::GetPath(TargetPath), StaleFile), false, true, true);
+			}
+		}
 	}
 }
 
@@ -270,20 +294,15 @@ void FSentryDependencyDownloader::HandleRequestCompleted(int32 RequestIndex, con
 	}
 	else
 	{
-		for (const FSentryDependencyTarget& Target : Artifact.Targets)
+		for (const FString& TargetPath : Artifact.TargetPaths)
 		{
-			if (!Target.bOverwrite && FPaths::FileExists(Target.Path))
+			if (!StageFile(Content, TargetPath, Artifact.bExecutable))
 			{
-				continue;
-			}
-
-			if (!StageFile(Content, Target.Path, Artifact.bExecutable))
-			{
-				Error = FString::Printf(TEXT("can't write %s"), *Target.Path);
+				Error = FString::Printf(TEXT("can't write %s"), *TargetPath);
 				break;
 			}
 
-			StagedFiles.Add(Target.Path);
+			StagedFiles.Add(TargetPath);
 		}
 	}
 
@@ -375,8 +394,6 @@ void FSentryDependencyDownloader::AbortRequests()
 	Requests.Reset();
 }
 
-static const TCHAR* StagedFileSuffix = TEXT(".download");
-
 bool FSentryDependencyDownloader::StageFile(const TArray<uint8>& Data, const FString& FilePath, bool bExecutable)
 {
 	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
@@ -410,11 +427,9 @@ bool FSentryDependencyDownloader::StageFile(const TArray<uint8>& Data, const FSt
 
 bool FSentryDependencyDownloader::CommitStagedFiles()
 {
-	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
-
 	for (const FString& FilePath : StagedFiles)
 	{
-		if ((PlatformFile.FileExists(*FilePath) && !PlatformFile.DeleteFile(*FilePath)) || !PlatformFile.MoveFile(*FilePath, *(FilePath + StagedFileSuffix)))
+		if (!ReplaceFile(FilePath, FilePath + StagedFileSuffix))
 		{
 			UE_LOG(LogSentryDependencies, Warning, TEXT("Failed to replace %s"), *FilePath);
 			return false;
@@ -436,4 +451,28 @@ void FSentryDependencyDownloader::DiscardStagedFiles()
 	}
 
 	StagedFiles.Reset();
+}
+
+bool FSentryDependencyDownloader::ReplaceFile(const FString& FilePath, const FString& NewFilePath)
+{
+	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
+
+	if (PlatformFile.FileExists(*FilePath) && !PlatformFile.DeleteFile(*FilePath))
+	{
+		// An executable which is in use (e.g. the crash handler of the running editor) can't be deleted but can be renamed.
+		// It's removed on the next editor start.
+		FString StalePath = FilePath + StaleFileSuffix;
+
+		if (PlatformFile.FileExists(*StalePath) && !PlatformFile.DeleteFile(*StalePath))
+		{
+			StalePath = FilePath + TEXT(".") + FGuid::NewGuid().ToString() + StaleFileSuffix;
+		}
+
+		if (!PlatformFile.MoveFile(*StalePath, *FilePath))
+		{
+			return false;
+		}
+	}
+
+	return PlatformFile.MoveFile(*FilePath, *NewFilePath);
 }

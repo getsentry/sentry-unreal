@@ -57,9 +57,8 @@ TArray<FSentryDependencyArtifact> FSentryCrashHandlerDownloader::GetArtifacts() 
 		{
 			FSentryDependencyArtifact Artifact;
 			Artifact.Url = FString::Printf(TEXT("%s/releases/download/%s/%s-%s.exe"), CrashHandlerRepo, *Version, Handler.Name, Platform.RuntimeId);
-			Artifact.Targets.Add({ GetThirdPartyPath(Platform, Handler), true });
-			// The handler in the Binaries directory can be in use by the running editor
-			Artifact.Targets.Add({ GetBinariesPath(Platform, Handler), false });
+			Artifact.TargetPaths.Add(GetThirdPartyPath(Platform, Handler));
+			Artifact.TargetPaths.Add(GetBinariesPath(Platform, Handler));
 
 			Artifacts.Add(Artifact);
 		}

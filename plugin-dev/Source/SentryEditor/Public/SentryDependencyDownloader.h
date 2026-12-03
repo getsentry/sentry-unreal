@@ -21,19 +21,11 @@ enum class ESentryDependencyDownloadResult : uint8
 	Cancelled
 };
 
-/** A file location the downloaded artifact is saved to. */
-struct FSentryDependencyTarget
-{
-	FString Path;
-	/** When false, an existing file is left untouched (e.g. an executable the running editor keeps locked). */
-	bool bOverwrite = true;
-};
-
 /** A single remote file and the locations it has to be saved to. */
 struct FSentryDependencyArtifact
 {
 	FString Url;
-	TArray<FSentryDependencyTarget> Targets;
+	TArray<FString> TargetPaths;
 	bool bExecutable = false;
 };
 
@@ -64,6 +56,9 @@ public:
 
 	void Download();
 	void Cancel();
+
+	/** Removes files left by previous downloads, such as replaced executables which were in use at that time. */
+	void RemoveStaleFiles() const;
 
 	ESentryDependencyStatus GetStatus() const;
 
@@ -110,6 +105,8 @@ private:
 	static bool StageFile(const TArray<uint8>& Data, const FString& FilePath, bool bExecutable);
 	bool CommitStagedFiles();
 	void DiscardStagedFiles();
+
+	static bool ReplaceFile(const FString& FilePath, const FString& NewFilePath);
 
 	TArray<FPendingRequest> Requests;
 	TArray<FString> StagedFiles;
