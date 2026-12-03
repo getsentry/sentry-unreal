@@ -55,7 +55,7 @@ void SSentryDependencyRow::Construct(const FArguments& InArgs, const TSharedRef<
 			.Padding(0.0f, 2.0f, 0.0f, 0.0f)
 			[
 				SNew(STextBlock)
-				.Text(this, &SSentryDependencyRow::GetDetailsText)
+				.Text(GetDetailsText())
 				.ColorAndOpacity(FSlateColor::UseSubduedForeground())
 			]
 		]
