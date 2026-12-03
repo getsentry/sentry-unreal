@@ -29,7 +29,6 @@ private:
 	FSlateColor GetStatusColor() const;
 	EVisibility GetProgressVisibility() const;
 	TOptional<float> GetProgress() const;
-	EVisibility GetButtonVisibility() const;
 	FText GetButtonText() const;
 	FReply OnButtonClicked();
 
