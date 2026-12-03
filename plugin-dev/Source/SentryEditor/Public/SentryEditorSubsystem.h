@@ -25,18 +25,6 @@ public:
 	/** Gets the manager of the plugin runtime dependencies, valid while the subsystem is initialized. */
 	TSharedPtr<FSentryDependencyManager> GetDependencyManager() const { return DependencyManager; }
 
-	/**
-	 * Checks whether all plugin runtime dependencies (crash handlers, Sentry Crash Reporter, Sentry CLI) are in place.
-	 */
-	UFUNCTION(BlueprintPure, Category = "Sentry")
-	bool AreDependenciesReady() const;
-
-	/**
-	 * Starts downloading the plugin runtime dependencies which are missing. Downloads run in the background.
-	 */
-	UFUNCTION(BlueprintCallable, Category = "Sentry")
-	void DownloadMissingDependencies();
-
 private:
 	TSharedPtr<FSentryDependencyManager> DependencyManager;
 };

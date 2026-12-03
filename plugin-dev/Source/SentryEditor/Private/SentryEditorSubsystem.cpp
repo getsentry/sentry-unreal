@@ -16,16 +16,3 @@ void USentryEditorSubsystem::Deinitialize()
 
 	Super::Deinitialize();
 }
-
-bool USentryEditorSubsystem::AreDependenciesReady() const
-{
-	return DependencyManager.IsValid() && DependencyManager->AreAllReady();
-}
-
-void USentryEditorSubsystem::DownloadMissingDependencies()
-{
-	if (DependencyManager.IsValid())
-	{
-		DependencyManager->DownloadMissing();
-	}
-}
