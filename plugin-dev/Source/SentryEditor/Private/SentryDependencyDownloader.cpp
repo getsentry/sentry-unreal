@@ -322,12 +322,13 @@ void FSentryDependencyDownloader::HandleRequestCompleted(int32 RequestIndex, con
 		return;
 	}
 
-	if (LastError.IsEmpty() && !CommitStagedFiles())
+	if (!CommitStagedFiles())
 	{
-		LastError = TEXT("can't replace existing files");
+		Fail(TEXT("can't replace existing files"));
+		return;
 	}
 
-	Finish(LastError.IsEmpty() ? ESentryDependencyDownloadResult::Succeeded : ESentryDependencyDownloadResult::Failed);
+	Finish(ESentryDependencyDownloadResult::Succeeded);
 }
 
 void FSentryDependencyDownloader::Finish(ESentryDependencyDownloadResult Result)

@@ -100,7 +100,7 @@ private:
 
 	static FString FindProperty(const TArray<FString>& Lines, const FString& Key);
 
-	// Downloaded files are put in place only after all of them are received, so a failure can't leave a mix of versions
+	// Downloaded files are put in place only after all of them are received, so a failed download can't leave a mix of versions
 	static bool StageFile(const TArray<uint8>& Data, const FString& FilePath, bool bExecutable);
 	bool CommitStagedFiles();
 	void DiscardStagedFiles();
