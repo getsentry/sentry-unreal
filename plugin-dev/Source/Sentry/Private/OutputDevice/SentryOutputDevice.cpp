@@ -68,15 +68,8 @@ void FSentryOutputDevice::Serialize(const TCHAR* V, ELogVerbosity::Type Verbosit
 		Attributes.Add(TEXT("category"), CategoryString);
 
 		NativeImpl->AddLog(FormattedMessage, StructuredLogLevel, Attributes);
-
-		// If we don't want to also send breadcrumbs when structured logging is enabled, return early
-		if (!bAddBreadcrumbsWithStructuredLogs)
-		{
-			return;
-		}
 	}
 
-	// Send breadcrumb if not sent to structured logging, or if forced to send both
 	const ESentryLevel Level = SentryLogUtils::ConvertLogVerbosityToSentryLevel(Verbosity);
 	if (BreadcrumbFlags.Contains(Level) && BreadcrumbFlags[Level])
 	{
@@ -117,7 +110,6 @@ void FSentryOutputDevice::CacheLoggingSettings(const USentrySettings& Settings)
 	StructuredLoggingFlags.Add(ESentryLogLevel::Trace, Settings.StructuredLogsLevels.bOnTraceLog);
 
 	StructuredLogsCategories = Settings.StructuredLogsCategories;
-	bAddBreadcrumbsWithStructuredLogs = Settings.AddBreadcrumbsWithStructuredLogs;
 }
 
 bool FSentryOutputDevice::ShouldForwardToStructuredLogging(const FString& Category, ESentryLogLevel Level) const

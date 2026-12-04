@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (v2)
+
+### Breaking Changes
+
+- Remove `AddBreadcrumbsWithStructuredLogs` setting ([#1760](https://github.com/getsentry/sentry-unreal/pull/1760))
+
 ## Unreleased
 
 ### Features
