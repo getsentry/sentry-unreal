@@ -4,6 +4,7 @@
 
 ### Breaking Changes
 
+- Remove `AddBreadcrumbsWithStructuredLogs` setting ([#1760](https://github.com/getsentry/sentry-unreal/pull/1760))
 - Remove `GetLevel` from `USentryScope` ([#1761](https://github.com/getsentry/sentry-unreal/pull/1761))
 
 ## Unreleased
