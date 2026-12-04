@@ -4,6 +4,7 @@
 #include "SentryEditorModule.h"
 
 #include "HAL/FileManager.h"
+#include "HAL/PlatformTime.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
