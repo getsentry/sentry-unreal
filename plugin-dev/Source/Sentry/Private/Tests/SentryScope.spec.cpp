@@ -121,10 +121,8 @@ void SentryScopeSpec::Define()
 	{
 		It("should persist their values", [this]()
 		{
-			SentryScope->SetLevel(ESentryLevel::Fatal);
 			SentryScope->SetFingerprint(TestFingerprint);
 
-			TestEqual("Scope level", SentryScope->GetLevel(), ESentryLevel::Fatal);
 			TestEqual("Scope fingerprint", SentryScope->GetFingerprint(), TestFingerprint);
 		});
 	});
@@ -142,19 +140,6 @@ void SentryScopeSpec::Define()
 			TestTrue("Scope fingerprint", SentryScope->GetFingerprint().Num() == 0);
 			TestTrue("Scope tags", SentryScope->GetTags().Num() == 0);
 			TestTrue("Scope extras", SentryScope->GetExtras().Num() == 0);
-		});
-	});
-
-	Describe("Scope defaults", [this]()
-	{
-		It("should not crash when getting level that isn't set", [this]()
-		{
-#if PLATFORM_ANDROID
-			// Unset level defaults differ across backends, only the Android fallback is checked here
-			TestEqual("Unset level - default Debug", SentryScope->GetLevel(), ESentryLevel::Debug);
-#else
-			SentryScope->GetLevel();
-#endif
 		});
 	});
 

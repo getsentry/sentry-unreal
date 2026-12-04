@@ -33,7 +33,6 @@ public:
 	virtual void SetFingerprint(const TArray<FString>& fingerprint) override;
 	virtual TArray<FString> GetFingerprint() const override;
 	virtual void SetLevel(ESentryLevel level) override;
-	virtual ESentryLevel GetLevel() const override;
 	virtual void SetContext(const FString& key, const TMap<FString, FSentryVariant>& values) override;
 	virtual TMap<FString, FSentryVariant> GetContext(const FString& key) const override;
 	virtual bool TryGetContext(const FString& key, TMap<FString, FSentryVariant>& value) const override;

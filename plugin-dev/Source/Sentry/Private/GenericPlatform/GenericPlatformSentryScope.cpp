@@ -99,11 +99,6 @@ void FGenericPlatformSentryScope::SetLevel(ESentryLevel level)
 	Level = level;
 }
 
-ESentryLevel FGenericPlatformSentryScope::GetLevel() const
-{
-	return Level.Get(ESentryLevel::Debug);
-}
-
 void FGenericPlatformSentryScope::SetContext(const FString& key, const TMap<FString, FSentryVariant>& values)
 {
 	Contexts.Add(key, values);

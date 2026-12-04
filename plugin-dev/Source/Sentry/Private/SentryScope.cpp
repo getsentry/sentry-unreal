@@ -115,14 +115,6 @@ void USentryScope::SetLevel(ESentryLevel Level)
 	NativeImpl->SetLevel(Level);
 }
 
-ESentryLevel USentryScope::GetLevel() const
-{
-	if (!NativeImpl)
-		return ESentryLevel::Debug;
-
-	return NativeImpl->GetLevel();
-}
-
 void USentryScope::SetContext(const FString& Key, const TMap<FString, FSentryVariant>& Values)
 {
 	if (!NativeImpl)

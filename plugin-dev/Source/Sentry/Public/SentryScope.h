@@ -77,10 +77,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Sentry")
 	void SetLevel(ESentryLevel Level);
 
-	/** Gets the level in the scope. */
-	UFUNCTION(BlueprintPure, Category = "Sentry")
-	ESentryLevel GetLevel() const;
-
 	/** Sets context which will be used for enriching events. */
 	UFUNCTION(BlueprintCallable, Category = "Sentry")
 	void SetContext(const FString& Key, const TMap<FString, FSentryVariant>& Values);

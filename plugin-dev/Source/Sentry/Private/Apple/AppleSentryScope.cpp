@@ -117,13 +117,6 @@ void FAppleSentryScope::SetLevel(ESentryLevel level)
 	[ScopeApple setLevel:FAppleSentryConverters::SentryLevelToNative(level)];
 }
 
-ESentryLevel FAppleSentryScope::GetLevel() const
-{
-	NSDictionary* scopeDict = [[[SENTRY_APPLE_CLASS(SentryObjCSDK) internal] serializer] serializeScope:ScopeApple];
-	SentryObjCLevel level = FAppleSentryConverters::StringToSentryLevel(scopeDict[@"level"]);
-	return FAppleSentryConverters::SentryLevelToUnreal(level);
-}
-
 void FAppleSentryScope::SetContext(const FString& key, const TMap<FString, FSentryVariant>& values)
 {
 	[ScopeApple setContextValue:FAppleSentryConverters::VariantMapToNative(values) forKey:key.GetNSString()];

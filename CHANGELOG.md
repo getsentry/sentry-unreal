@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (v2)
+
+### Breaking Changes
+
+- Remove `GetLevel` from `USentryScope` ([#1761](https://github.com/getsentry/sentry-unreal/pull/1761))
+
 ## Unreleased
 
 ### Features
