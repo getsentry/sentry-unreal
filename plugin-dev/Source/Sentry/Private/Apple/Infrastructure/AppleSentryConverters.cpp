@@ -533,38 +533,6 @@ TMap<FString, FSentryVariant> FAppleSentryConverters::VariantMapToUnreal(NSDicti
 	return map;
 }
 
-SentryObjCLevel FAppleSentryConverters::StringToSentryLevel(NSString* string)
-{
-	SentryObjCLevel nativeLevel = SentryObjCLevelDebug;
-
-	if ([string isEqualToString:@"debug"])
-	{
-		nativeLevel = SentryObjCLevelDebug;
-	}
-	else if ([string isEqualToString:@"info"])
-	{
-		nativeLevel = SentryObjCLevelInfo;
-	}
-	else if ([string isEqualToString:@"warning"])
-	{
-		nativeLevel = SentryObjCLevelWarning;
-	}
-	else if ([string isEqualToString:@"error"])
-	{
-		nativeLevel = SentryObjCLevelError;
-	}
-	else if ([string isEqualToString:@"fatal"])
-	{
-		nativeLevel = SentryObjCLevelFatal;
-	}
-	else
-	{
-		UE_LOG(LogSentrySdk, Warning, TEXT("Unknown sentry level value used. Debug will be returned."));
-	}
-
-	return nativeLevel;
-}
-
 NSString* FAppleSentryConverters::SentryLevelToString(SentryObjCLevel level)
 {
 	switch (level)

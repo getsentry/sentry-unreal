@@ -8,11 +8,13 @@
 #include "Misc/AutomationTest.h"
 
 #include "HAL/PlatformSentryScope.h"
+#include "Interface/SentryScopeInterface.h"
 
 #if WITH_AUTOMATION_TESTS
 
 BEGIN_DEFINE_SPEC(SentryScopeSpec, "Sentry.SentryScope", EAutomationTestFlags::ProductFilter | SentryApplicationContextMask)
 	USentryScope* SentryScope;
+	TSharedPtr<ISentryScope> ScopeImpl;
 	FString TestDist;
 	FString TestEnvironment;
 	TMap<FString, FString> TestTags;
@@ -25,7 +27,8 @@ void SentryScopeSpec::Define()
 {
 	BeforeEach([this]()
 	{
-		SentryScope = USentryScope::Create(MakeShareable(new FPlatformSentryScope));
+		ScopeImpl = MakeShareable(new FPlatformSentryScope);
+		SentryScope = USentryScope::Create(ScopeImpl);
 
 		TestTags.Add(TEXT("TagsKey1"), TEXT("TagsVal1"));
 		TestTags.Add(TEXT("TagsKey2"), TEXT("TagsVal2"));
@@ -47,14 +50,14 @@ void SentryScopeSpec::Define()
 		{
 			SentryScope->SetTag(TEXT("Key1"), TEXT("Val1"));
 
-			TestEqual("Tag exists", SentryScope->GetTag(TEXT("Key1")), TEXT("Val1"));
+			TestEqual("Tag exists", ScopeImpl->GetTag(TEXT("Key1")), TEXT("Val1"));
 		});
 
 		It("should persist value when multiple items set", [this]()
 		{
 			SentryScope->SetTags(TestTags);
 
-			TMap<FString, FString> ReceivedTags = SentryScope->GetTags();
+			TMap<FString, FString> ReceivedTags = ScopeImpl->GetTags();
 			TestEqual("Tag 1 exists", ReceivedTags[TEXT("TagsKey1")], TestTags[TEXT("TagsKey1")]);
 			TestEqual("Tag 2 exists", ReceivedTags[TEXT("TagsKey2")], TestTags[TEXT("TagsKey2")]);
 		});
@@ -65,7 +68,7 @@ void SentryScopeSpec::Define()
 
 			SentryScope->RemoveTag(TEXT("Key1"));
 
-			TestEqual("Tag removed", SentryScope->GetTag(TEXT("Key1")), TEXT(""));
+			TestEqual("Tag removed", ScopeImpl->GetTag(TEXT("Key1")), TEXT(""));
 		});
 	});
 
@@ -74,18 +77,18 @@ void SentryScopeSpec::Define()
 		It("should persist their values", [this]()
 		{
 			TMap<FString, FSentryVariant> NonExistingContext;
-			TestFalse("No context with given key available before it was added", SentryScope->TryGetContext(TEXT("TestContext"), NonExistingContext));
+			TestFalse("No context with given key available before it was added", ScopeImpl->TryGetContext(TEXT("TestContext"), NonExistingContext));
 
 			SentryScope->SetContext(TEXT("TestContext"), TestContext);
 
-			TMap<FString, FSentryVariant> RetrievedContext = SentryScope->GetContext(TEXT("TestContext"));
+			TMap<FString, FSentryVariant> RetrievedContext = ScopeImpl->GetContext(TEXT("TestContext"));
 
 			TestEqual("Scope context retains all values", RetrievedContext.Num(), 2);
 			TestEqual("Scope context 1", RetrievedContext[TEXT("ContextKey1")], TestContext[TEXT("ContextKey1")]);
 			TestEqual("Scope context 2", RetrievedContext[TEXT("ContextKey2")], TestContext[TEXT("ContextKey2")]);
 
 			SentryScope->RemoveContext(TEXT("TestContext"));
-			TestFalse("No context with given key available after it was removed", SentryScope->TryGetContext(TEXT("TestContext"), NonExistingContext));
+			TestFalse("No context with given key available after it was removed", ScopeImpl->TryGetContext(TEXT("TestContext"), NonExistingContext));
 		});
 	});
 
@@ -95,14 +98,14 @@ void SentryScopeSpec::Define()
 		{
 			SentryScope->SetExtra(TEXT("Key1"), TEXT("Val1"));
 
-			TestEqual("Extra value exists", SentryScope->GetExtra(TEXT("Key1")).GetValue<FString>(), TEXT("Val1"));
+			TestEqual("Extra value exists", ScopeImpl->GetExtra(TEXT("Key1")).GetValue<FString>(), TEXT("Val1"));
 		});
 
 		It("should persist value when multiple items set", [this]()
 		{
 			SentryScope->SetExtras(TestExtras);
 
-			TMap<FString, FSentryVariant> ReceivedExtras = SentryScope->GetExtras();
+			TMap<FString, FSentryVariant> ReceivedExtras = ScopeImpl->GetExtras();
 			TestEqual("Extra 1 exists", ReceivedExtras[TEXT("ExtrasKey1")], TestExtras[TEXT("ExtrasKey1")]);
 			TestEqual("Extra 2 exists", ReceivedExtras[TEXT("ExtrasKey2")], TestExtras[TEXT("ExtrasKey2")]);
 		});
@@ -113,7 +116,7 @@ void SentryScopeSpec::Define()
 
 			SentryScope->RemoveTag(TEXT("Key1"));
 
-			TestEqual("Extra value removed", SentryScope->GetTag(TEXT("Key1")), TEXT(""));
+			TestEqual("Extra value removed", ScopeImpl->GetTag(TEXT("Key1")), TEXT(""));
 		});
 	});
 
@@ -121,11 +124,9 @@ void SentryScopeSpec::Define()
 	{
 		It("should persist their values", [this]()
 		{
-			SentryScope->SetLevel(ESentryLevel::Fatal);
 			SentryScope->SetFingerprint(TestFingerprint);
 
-			TestEqual("Scope level", SentryScope->GetLevel(), ESentryLevel::Fatal);
-			TestEqual("Scope fingerprint", SentryScope->GetFingerprint(), TestFingerprint);
+			TestEqual("Scope fingerprint", ScopeImpl->GetFingerprint(), TestFingerprint);
 		});
 	});
 
@@ -139,22 +140,9 @@ void SentryScopeSpec::Define()
 
 			SentryScope->Clear();
 
-			TestTrue("Scope fingerprint", SentryScope->GetFingerprint().Num() == 0);
-			TestTrue("Scope tags", SentryScope->GetTags().Num() == 0);
-			TestTrue("Scope extras", SentryScope->GetExtras().Num() == 0);
-		});
-	});
-
-	Describe("Scope defaults", [this]()
-	{
-		It("should not crash when getting level that isn't set", [this]()
-		{
-#if PLATFORM_ANDROID
-			// Unset level defaults differ across backends, only the Android fallback is checked here
-			TestEqual("Unset level - default Debug", SentryScope->GetLevel(), ESentryLevel::Debug);
-#else
-			SentryScope->GetLevel();
-#endif
+			TestTrue("Scope fingerprint", ScopeImpl->GetFingerprint().Num() == 0);
+			TestTrue("Scope tags", ScopeImpl->GetTags().Num() == 0);
+			TestTrue("Scope extras", ScopeImpl->GetExtras().Num() == 0);
 		});
 	});
 
@@ -165,7 +153,7 @@ void SentryScopeSpec::Define()
 			SentryScope->SetExtra(TEXT("EmptyKey"), FSentryVariant());
 			SentryScope->SetExtra(TEXT("ValidKey"), TEXT("ValidVal"));
 
-			TestEqual("Valid extra retains its value", SentryScope->GetExtra(TEXT("ValidKey")).GetValue<FString>(), TEXT("ValidVal"));
+			TestEqual("Valid extra retains its value", ScopeImpl->GetExtra(TEXT("ValidKey")).GetValue<FString>(), TEXT("ValidVal"));
 		});
 	});
 }

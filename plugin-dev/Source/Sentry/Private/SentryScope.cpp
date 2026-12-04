@@ -51,22 +51,6 @@ void USentryScope::SetTag(const FString& Key, const FString& Value)
 	NativeImpl->SetTag(Key, Value);
 }
 
-FString USentryScope::GetTag(const FString& Key) const
-{
-	if (!NativeImpl)
-		return FString();
-
-	return NativeImpl->GetTag(Key);
-}
-
-bool USentryScope::TryGetTag(const FString& Key, FString& Value) const
-{
-	if (!NativeImpl)
-		return false;
-
-	return NativeImpl->TryGetTag(Key, Value);
-}
-
 void USentryScope::RemoveTag(const FString& Key)
 {
 	if (!NativeImpl)
@@ -83,28 +67,12 @@ void USentryScope::SetTags(const TMap<FString, FString>& Tags)
 	NativeImpl->SetTags(Tags);
 }
 
-TMap<FString, FString> USentryScope::GetTags() const
-{
-	if (!NativeImpl)
-		return TMap<FString, FString>();
-
-	return NativeImpl->GetTags();
-}
-
 void USentryScope::SetFingerprint(const TArray<FString>& Fingerprint)
 {
 	if (!NativeImpl)
 		return;
 
 	NativeImpl->SetFingerprint(Fingerprint);
-}
-
-TArray<FString> USentryScope::GetFingerprint() const
-{
-	if (!NativeImpl)
-		return TArray<FString>();
-
-	return NativeImpl->GetFingerprint();
 }
 
 void USentryScope::SetLevel(ESentryLevel Level)
@@ -115,36 +83,12 @@ void USentryScope::SetLevel(ESentryLevel Level)
 	NativeImpl->SetLevel(Level);
 }
 
-ESentryLevel USentryScope::GetLevel() const
-{
-	if (!NativeImpl)
-		return ESentryLevel::Debug;
-
-	return NativeImpl->GetLevel();
-}
-
 void USentryScope::SetContext(const FString& Key, const TMap<FString, FSentryVariant>& Values)
 {
 	if (!NativeImpl)
 		return;
 
 	NativeImpl->SetContext(Key, Values);
-}
-
-TMap<FString, FSentryVariant> USentryScope::GetContext(const FString& Key) const
-{
-	if (!NativeImpl)
-		return TMap<FString, FSentryVariant>();
-
-	return NativeImpl->GetContext(Key);
-}
-
-bool USentryScope::TryGetContext(const FString& Key, TMap<FString, FSentryVariant>& Value) const
-{
-	if (!NativeImpl)
-		return false;
-
-	return NativeImpl->TryGetContext(Key, Value);
 }
 
 void USentryScope::RemoveContext(const FString& Key)
@@ -163,22 +107,6 @@ void USentryScope::SetExtra(const FString& Key, const FSentryVariant& Value)
 	NativeImpl->SetExtra(Key, Value);
 }
 
-FSentryVariant USentryScope::GetExtra(const FString& Key) const
-{
-	if (!NativeImpl)
-		return FSentryVariant();
-
-	return NativeImpl->GetExtra(Key);
-}
-
-bool USentryScope::TryGetExtra(const FString& Key, FSentryVariant& Value) const
-{
-	if (!NativeImpl)
-		return false;
-
-	return NativeImpl->TryGetExtra(Key, Value);
-}
-
 void USentryScope::RemoveExtra(const FString& Key)
 {
 	if (!NativeImpl)
@@ -193,14 +121,6 @@ void USentryScope::SetExtras(const TMap<FString, FSentryVariant>& Extras)
 		return;
 
 	NativeImpl->SetExtras(Extras);
-}
-
-TMap<FString, FSentryVariant> USentryScope::GetExtras() const
-{
-	if (!NativeImpl)
-		return TMap<FString, FSentryVariant>();
-
-	return NativeImpl->GetExtras();
 }
 
 void USentryScope::Clear()

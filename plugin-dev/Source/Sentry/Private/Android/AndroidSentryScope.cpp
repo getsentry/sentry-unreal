@@ -33,7 +33,6 @@ void FAndroidSentryScope::SetupClassMethods()
 	SetFingerprintMethod = GetMethod("setFingerprint", "(Ljava/util/List;)V");
 	GetFingerprintMethod = GetMethod("getFingerprint", "()Ljava/util/List;");
 	SetLevelMethod = GetMethod("setLevel", "(Lio/sentry/SentryLevel;)V");
-	GetLevelMethod = GetMethod("getLevel", "()Lio/sentry/SentryLevel;");
 	SetContextMethod = GetMethod("setContexts", "(Ljava/lang/String;Ljava/lang/Object;)V");
 	RemoveContextMethod = GetMethod("removeContexts", "(Ljava/lang/String;)V");
 	SetExtraValueMethod = GetMethod("setExtra", "(Ljava/lang/String;Ljava/lang/String;)V");
@@ -126,17 +125,6 @@ TArray<FString> FAndroidSentryScope::GetFingerprint() const
 void FAndroidSentryScope::SetLevel(ESentryLevel level)
 {
 	CallMethod<void>(SetLevelMethod, FAndroidSentryConverters::SentryLevelToNative(level)->GetJObject());
-}
-
-ESentryLevel FAndroidSentryScope::GetLevel() const
-{
-	auto level = CallObjectMethod<jobject>(GetLevelMethod);
-	if (!level)
-	{
-		return ESentryLevel::Debug;
-	}
-
-	return FAndroidSentryConverters::SentryLevelToUnreal(*level);
 }
 
 void FAndroidSentryScope::SetContext(const FString& key, const TMap<FString, FSentryVariant>& values)
