@@ -167,7 +167,7 @@ public class Sentry : ModuleRules
 			else
 			{
 				ExternalDependencies.Add(HandlerSourcePath);
-				Log.TraceWarningOnce("Sentry crash handler executable is missing and won't be included in the build. Download it in Project Settings > Plugins > Sentry > Crash Handling.");
+				Log.TraceWarningOnce("Sentry crash handler executable is missing and won't be included in the build. Download it in Project Settings > Plugins > Sentry > Runtime Dependencies.");
 			}
 
 			if (bUseNativeBackend)
@@ -204,7 +204,7 @@ public class Sentry : ModuleRules
 				else
 				{
 					ExternalDependencies.Add(CrashReporterSourcePath);
-					Log.TraceWarningOnce("Sentry Crash Reporter executable is missing and won't be included in the build. Download it in Project Settings > Plugins > Sentry > Sentry Crash Reporter.");
+					Log.TraceWarningOnce("Sentry Crash Reporter executable is missing and won't be included in the build. Download it in Project Settings > Plugins > Sentry > Runtime Dependencies.");
 				}
 				StageCrashReporterResources(Target);
 			}

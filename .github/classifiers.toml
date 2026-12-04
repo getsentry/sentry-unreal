@@ -21,7 +21,7 @@ families = ["game-engine", "mobile-native", "native"]
 shared_core = true
 
 # Editor module, editor Python toolsets, post-build steps and debug symbol upload: run on the game developer's
-# machine and in their CI (the editor also downloads Scripts/ by release tag and sentry-cli by the pinned version).
+# machine and in their CI (the editor also downloads sentry-cli by the pinned version).
 [[area]]
 paths = [
   "plugin-dev/Source/SentryEditor/**", "plugin-dev/Content/**", "plugin-dev/Scripts/**",
