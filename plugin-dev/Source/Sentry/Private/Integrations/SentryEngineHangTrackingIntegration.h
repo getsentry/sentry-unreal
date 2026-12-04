@@ -11,12 +11,12 @@ class FSentryHangWatcher;
  * Captures thread hangs detected via the engine's FThreadHeartBeat on platforms
  * where the underlying platform SDK doesn't track hangs natively.
  */
-class FSentryHangTrackingIntegration final : public ISentryIntegration
+class FSentryEngineHangTrackingIntegration final : public ISentryIntegration
 {
 public:
-	explicit FSentryHangTrackingIntegration(const TSharedRef<ISentrySubsystem>& InNativeImpl);
+	explicit FSentryEngineHangTrackingIntegration(const TSharedRef<ISentrySubsystem>& InNativeImpl);
 
-	virtual const TCHAR* GetName() const override { return TEXT("HangTracking"); }
+	virtual const TCHAR* GetName() const override { return TEXT("EngineHangTracking"); }
 
 	virtual bool Setup(const USentrySettings& Settings) override;
 	virtual void Teardown() override;

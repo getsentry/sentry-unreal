@@ -74,6 +74,9 @@ public:
 	virtual void HandleAssert() override {}
 	virtual bool IsHangTrackingSupported() const override { return false; }
 	virtual bool IsNativeHangTrackingEnabled() const override { return bNativeHangTracking; }
+	virtual void PauseHangTracking() override;
+	virtual void HangTrackingHeartbeat() override;
+	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override;
 	virtual FString GetDeviceType() const override { return TEXT("Desktop"); }
 	virtual FString GetSessionReplayDirectory() const override;
 	virtual FString GetGameStateFilePath() const override;
@@ -104,10 +107,6 @@ protected:
 	virtual void ConfigureCrashReporterPath(sentry_options_t* Options) {}
 	virtual void ConfigureScreenshotCapturing(sentry_options_t* Options) {}
 	virtual void ConfigureSessionReplayCapturing(sentry_options_t* Options) {}
-
-	virtual void ConfigureAppHangTracking();
-	virtual void ResetAppHangTracking();
-	virtual bool IsAppHangTrackingActive() const { return true; }
 
 	void ConfigureCrashReporterAppearance(const USentrySettings* Settings);
 
@@ -183,8 +182,6 @@ private:
 	bool isGpuCrashSplitEnabled;
 
 	bool bNativeHangTracking;
-
-	FDelegateHandle AppHangHeartbeatHandle;
 
 	FDateTime initTimestamp;
 

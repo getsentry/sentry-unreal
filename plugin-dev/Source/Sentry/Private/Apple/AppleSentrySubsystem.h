@@ -66,6 +66,9 @@ public:
 	virtual void HandleAssert() override;
 	virtual bool IsHangTrackingSupported() const override;
 	virtual bool IsNativeHangTrackingEnabled() const override;
+	virtual void PauseHangTracking() override {}
+	virtual void HangTrackingHeartbeat() override {}
+	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const override;
 	virtual FString GetSessionReplayDirectory() const override;
 	virtual FString GetGameStateFilePath() const override;
 

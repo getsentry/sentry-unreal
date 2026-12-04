@@ -2,37 +2,25 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+#include "SentryDependencyDownloader.h"
 
-class IHttpRequest;
-
-enum class ESentrySymToolsStatus : uint8
-{
-	Missing = 0,
-	Downloading,
-	Configured
-};
-
-class FSentrySymToolsDownloader
+class SENTRYEDITOR_API FSentrySymToolsDownloader : public FSentryDependencyDownloader
 {
 public:
-	void Download(const TFunction<void(bool)>& OnCompleted);
+	static const FName Id;
 
-	ESentrySymToolsStatus GetStatus();
+	virtual FName GetId() const override { return Id; }
+	virtual FText GetDisplayName() const override;
+	virtual FText GetDescription() const override;
+	virtual FText GetMissingMessage() const override;
+	virtual FString GetVersion() const override;
+
+protected:
+	virtual TArray<FSentryDependencyArtifact> GetArtifacts() const override;
+	virtual bool IsInstalled() const override;
 
 private:
-	void Download(TSharedPtr<IHttpRequest, ESPMode::ThreadSafe>& Request, const FString& Url, const FString& SavePath, const TFunction<void(bool)>& OnCompleted);
-
-	FString GetSentryCliPath() const;
-	FString GetSentryCliProperty(const FString& Key) const;
-	FString GetSymUploadScriptPath() const;
-
-	bool HasExecutePermission(const FString& FilePath) const;
-	bool SetExecutePermission(const FString& FilePath) const;
-
-	TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> SentryCliDownloadRequest;
-	TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> SentryScriptDownloadRequest;
+	static FString GetSentryCliPath();
 
 	const static FString SentryCliExecName;
-	const static FString SentrySymUploadScriptName;
 };

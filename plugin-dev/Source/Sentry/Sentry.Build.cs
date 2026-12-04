@@ -73,7 +73,7 @@ public class Sentry : ModuleRules
 			PrivateIncludePaths.Add(Path.Combine(ModuleDirectory, "Private", "Apple"));
 
 #if UE_5_5_OR_LATER
-			PublicAdditionalFrameworks.Add(new Framework("SentryObjC", Path.Combine(PlatformThirdPartyPath, "SentryObjC.xcframework.zip"), null, true));
+			PublicAdditionalFrameworks.Add(new Framework("SentryObjC", Path.Combine(PlatformThirdPartyPath, "SentryObjC.xcframework"), null, true));
 #else
 			PublicAdditionalFrameworks.Add(new Framework("SentryObjC", Path.Combine(PlatformThirdPartyPath, "SentryObjC.embeddedframework.zip"), null, true));
 #endif
@@ -172,7 +172,7 @@ public class Sentry : ModuleRules
 			else
 			{
 				ExternalDependencies.Add(HandlerSourcePath);
-				Log.TraceWarningOnce("Sentry crash handler executable is missing and won't be included in the build. Download it in Project Settings > Plugins > Sentry > Crash Handling.");
+				Log.TraceWarningOnce("Sentry crash handler executable is missing and won't be included in the build. Download it in Project Settings > Plugins > Sentry > Runtime Dependencies.");
 			}
 
 			if (bUseNativeBackend)
@@ -209,7 +209,7 @@ public class Sentry : ModuleRules
 				else
 				{
 					ExternalDependencies.Add(CrashReporterSourcePath);
-					Log.TraceWarningOnce("Sentry Crash Reporter executable is missing and won't be included in the build. Download it in Project Settings > Plugins > Sentry > Sentry Crash Reporter.");
+					Log.TraceWarningOnce("Sentry Crash Reporter executable is missing and won't be included in the build. Download it in Project Settings > Plugins > Sentry > Runtime Dependencies.");
 				}
 				StageCrashReporterResources(Target);
 			}

@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- Add Runtime Dependencies section to plugin settings for downloading missing crash handlers, Sentry Crash Reporter and Sentry CLI ([#1755](https://github.com/getsentry/sentry-unreal/pull/1755))
+- Use the custom Sentry Crash Reporter logo as its window and taskbar icon on Windows ([#1749](https://github.com/getsentry/sentry-unreal/pull/1749))
+
+### Fixes
+
+- Fix plugin settings downloads being interrupted by leaving the settings page ([#1755](https://github.com/getsentry/sentry-unreal/pull/1755))
+- Fix native hang tracking reporting map loads, seamless travel and blocking level streaming as app hangs ([#1751](https://github.com/getsentry/sentry-unreal/pull/1751))
+
+### Dependencies
+
+- Bump Crash Reporter from v0.3.6 to v0.4.0 ([#1750](https://github.com/getsentry/sentry-unreal/pull/1750))
+  - [changelog](https://github.com/getsentry/sentry-desktop-crash-reporter/blob/main/CHANGELOG.md#040)
+  - [diff](https://github.com/getsentry/sentry-desktop-crash-reporter/compare/0.3.6...0.4.0)
+- Bump Java SDK from v8.66.0 to v8.67.0 ([#1753](https://github.com/getsentry/sentry-unreal/pull/1753))
+  - [changelog](https://github.com/getsentry/sentry-java/blob/main/CHANGELOG.md#8670)
+  - [diff](https://github.com/getsentry/sentry-java/compare/8.66.0...8.67.0)
+- Bump Cocoa SDK from v9.36.0 to v9.36.1 ([#1757](https://github.com/getsentry/sentry-unreal/pull/1757))
+  - [changelog](https://github.com/getsentry/sentry-cocoa/blob/main/CHANGELOG.md#9361)
+  - [diff](https://github.com/getsentry/sentry-cocoa/compare/9.36.0...9.36.1)
+
 ## 2.0.0-beta.1
 
 > [!IMPORTANT]

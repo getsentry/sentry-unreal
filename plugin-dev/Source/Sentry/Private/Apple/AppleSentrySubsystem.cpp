@@ -824,6 +824,11 @@ bool FAppleSentrySubsystem::IsNativeHangTrackingEnabled() const
 	return false;
 }
 
+ESentryHangTrackingSuspendPolicy FAppleSentrySubsystem::GetHangTrackingSuspendPolicy() const
+{
+	return ESentryHangTrackingSuspendPolicy::None;
+}
+
 FString FAppleSentrySubsystem::GetSessionReplayDirectory() const
 {
 	return FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SentryReplays")));

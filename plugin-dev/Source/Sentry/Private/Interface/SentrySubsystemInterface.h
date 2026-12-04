@@ -8,6 +8,7 @@
 #include "SentryTransactionOptions.h"
 #include "SentryVariant.h"
 
+#include "HangTracking/SentryHangTrackingSuspendPolicy.h"
 #include "Utils/SentryCallbackHandlers.h"
 
 class ISentryAttachment;
@@ -81,6 +82,9 @@ public:
 	virtual void HandleAssert() = 0;
 	virtual bool IsHangTrackingSupported() const = 0;
 	virtual bool IsNativeHangTrackingEnabled() const = 0;
+	virtual void PauseHangTracking() = 0;
+	virtual void HangTrackingHeartbeat() = 0;
+	virtual ESentryHangTrackingSuspendPolicy GetHangTrackingSuspendPolicy() const = 0;
 	virtual FString GetDeviceType() const = 0;
 	virtual FString GetSessionReplayDirectory() const = 0;
 	virtual FString GetGameStateFilePath() const = 0;

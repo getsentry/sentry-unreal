@@ -21,11 +21,12 @@
 
 #include "Integrations/SentryAssertTrackingIntegration.h"
 #include "Integrations/SentryBreadcrumbsIntegration.h"
+#include "Integrations/SentryEngineHangTrackingIntegration.h"
 #include "Integrations/SentryEnsureTrackingIntegration.h"
 #include "Integrations/SentryGameStateIntegration.h"
-#include "Integrations/SentryHangTrackingIntegration.h"
 #include "Integrations/SentryIntegration.h"
 #include "Integrations/SentryLoggingIntegration.h"
+#include "Integrations/SentryNativeHangTrackingIntegration.h"
 #include "Integrations/SentryPerformanceMetricsIntegration.h"
 #include "Integrations/SentrySessionReplayIntegration.h"
 
@@ -1081,7 +1082,8 @@ void USentrySubsystem::SetupIntegrations(const USentrySettings& Settings)
 	AddIntegration(MakeShared<FSentryEnsureTrackingIntegration>(NativeImpl), Settings);
 	AddIntegration(MakeShared<FSentryLoggingIntegration>(NativeImpl), Settings);
 	AddIntegration(MakeShared<FSentryBreadcrumbsIntegration>(NativeImpl), Settings);
-	AddIntegration(MakeShared<FSentryHangTrackingIntegration>(NativeImpl), Settings);
+	AddIntegration(MakeShared<FSentryEngineHangTrackingIntegration>(NativeImpl), Settings);
+	AddIntegration(MakeShared<FSentryNativeHangTrackingIntegration>(NativeImpl), Settings);
 	AddIntegration(MakeShared<FSentryPerformanceMetricsIntegration>(NativeImpl), Settings);
 
 #ifdef USE_SENTRY_SESSION_REPLAY

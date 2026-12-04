@@ -219,6 +219,16 @@ jobs:
         with:
           name: sentry-unreal-engine${{ matrix.engine }}
 
+      - name: Remove nested archives
+        shell: bash
+        run: |
+          package=$(ls sentry-unreal-*.zip)
+          zip -d "$package" '*.embeddedframework.zip'
+          if unzip -Z1 "$package" | grep -i '\.zip$'; then
+            echo "::error title=FAB package::Package still contains nested archives."
+            exit 1
+          fi
+
       - name: Remove executables
         shell: bash
         run: |
@@ -234,7 +244,7 @@ jobs:
       - name: Upload FAB package
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         with:
-          name: fab-sentry-unreal-engine${{ matrix.engine }}
+          archive: false
           if-no-files-found: error
           path: fab-sentry-unreal-*.zip
 

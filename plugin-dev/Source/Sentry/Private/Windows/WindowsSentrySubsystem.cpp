@@ -102,19 +102,9 @@ FString FWindowsSentrySubsystem::GetDeviceType() const
 	return FMicrosoftSentrySubsystem::GetDeviceType();
 }
 
-void FWindowsSentrySubsystem::ConfigureAppHangTracking()
+ESentryHangTrackingSuspendPolicy FWindowsSentrySubsystem::GetHangTrackingSuspendPolicy() const
 {
-	FGenericPlatformSentrySubsystem::ConfigureAppHangTracking();
-}
-
-void FWindowsSentrySubsystem::ResetAppHangTracking()
-{
-	FGenericPlatformSentrySubsystem::ResetAppHangTracking();
-}
-
-bool FWindowsSentrySubsystem::IsAppHangTrackingActive() const
-{
-	return FGenericPlatformSentrySubsystem::IsAppHangTrackingActive();
+	return ESentryHangTrackingSuspendPolicy::None;
 }
 
 #endif // USE_SENTRY_NATIVE && !SENTRY_WINGDK

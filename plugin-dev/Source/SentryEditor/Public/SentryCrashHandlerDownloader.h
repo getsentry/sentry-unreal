@@ -2,26 +2,23 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+#include "SentryDependencyDownloader.h"
 
-class IHttpRequest;
-
-enum class ESentryCrashHandlerStatus : uint8
-{
-	Missing = 0,
-	Downloading,
-	Configured
-};
-
-class FSentryCrashHandlerDownloader
+class SENTRYEDITOR_API FSentryCrashHandlerDownloader : public FSentryDependencyDownloader
 {
 public:
-	FSentryCrashHandlerDownloader();
-	~FSentryCrashHandlerDownloader();
+	static const FName Id;
 
-	void Download(const TFunction<void(bool)>& OnCompleted);
+	virtual FName GetId() const override { return Id; }
+	virtual FText GetDisplayName() const override;
+	virtual FText GetDescription() const override;
+	virtual FText GetMissingMessage() const override;
+	virtual FString GetVersion() const override;
+	virtual bool IsRestartRequired() const override { return true; }
 
-	ESentryCrashHandlerStatus GetStatus() const;
+protected:
+	virtual TArray<FSentryDependencyArtifact> GetArtifacts() const override;
+	virtual bool IsInstalled() const override;
 
 private:
 	struct FPlatform
@@ -36,15 +33,9 @@ private:
 		const TCHAR* Backend;
 	};
 
-	bool IsInstalled() const;
-
 	static FString GetThirdPartyPath(const FPlatform& Platform, const FHandler& Handler);
 	static FString GetBinariesPath(const FPlatform& Platform, const FHandler& Handler);
 
-	bool SaveFile(const TArray<uint8>& Data, const FString& FilePath) const;
-
 	static const FPlatform Platforms[];
 	static const FHandler Handlers[];
-
-	TArray<TSharedPtr<IHttpRequest, ESPMode::ThreadSafe>> DownloadRequests;
 };

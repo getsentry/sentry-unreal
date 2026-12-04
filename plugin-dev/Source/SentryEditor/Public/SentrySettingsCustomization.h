@@ -2,11 +2,12 @@
 
 #pragma once
 
+#include "Framework/SlateDelegates.h"
 #include "IDetailCustomization.h"
+#include "Input/Reply.h"
 
-class FSentryCrashHandlerDownloader;
-class FSentryCrashReporterDownloader;
-class FSentrySymToolsDownloader;
+class FSentryDependencyManager;
+class IDetailCategoryBuilder;
 class IPropertyHandle;
 class FSlateHyperlinkRun;
 class SWidget;
@@ -39,6 +40,8 @@ public:
 private:
 	void SetCategoryOrder(IDetailLayoutBuilder& DetailBuilder);
 
+	void DrawDependenciesSection(IDetailLayoutBuilder& DetailBuilder);
+	void DrawMissingDependencyNotice(IDetailCategoryBuilder& Category, FName DependencyId);
 	void DrawGeneralNotice(IDetailLayoutBuilder& DetailBuilder);
 	void DrawCrashHandlerNotice(IDetailLayoutBuilder& DetailBuilder);
 	void DrawSentryCrashReporterSection(IDetailLayoutBuilder& DetailBuilder);
@@ -47,11 +50,9 @@ private:
 
 	void SetPropertiesUpdateHandler(IDetailLayoutBuilder& DetailBuilder);
 
-	TSharedRef<SWidget> MakeGeneralSettingsStatusRow(FName IconName, FText Message, FText ButtonMessage);
-	TSharedRef<SWidget> MakeLinuxBinariesStatusRow(FName IconName, FText Message, FText ButtonMessage);
-	TSharedRef<SWidget> MakeSentryCliStatusRow(FName IconName, FText Message, FText ButtonMessage);
-	TSharedRef<SWidget> MakeCrashReporterStatusRow(FName IconName, FText Message, FText ButtonMessage);
-	TSharedRef<SWidget> MakeCrashHandlerStatusRow(FName IconName, FText Message, FText ButtonMessage);
+	TSharedRef<SWidget> MakeStatusRow(FName IconName, FText Message, FText ButtonMessage = FText(), FOnClicked OnButtonClicked = FOnClicked());
+
+	FReply CompileLinuxBinaries();
 
 	void UpdateProjectName();
 	void UpdateOrganizationName();
@@ -67,17 +68,12 @@ private:
 
 	int32 GetGeneralSettingsStatusAsInt() const;
 	int32 GetLinuxBinariesStatusAsInt() const;
-	int32 GetSentryCliStatusAsInt() const;
-	int32 GetCrashReporterStatusAsInt() const;
-	int32 GetCrashHandlerStatusAsInt() const;
+
+	TSharedPtr<FSentryDependencyManager> GetDependencyManager() const;
 
 	TSharedPtr<IPropertyHandle> ProjectNameHandle;
 	TSharedPtr<IPropertyHandle> OrganizationNameHandle;
 	TSharedPtr<IPropertyHandle> AuthTokenHandle;
-
-	TSharedPtr<FSentrySymToolsDownloader> CliDownloader;
-	TSharedPtr<FSentryCrashReporterDownloader> CrashReporterDownloader;
-	TSharedPtr<FSentryCrashHandlerDownloader> CrashHandlerDownloader;
 
 	static const FString DefaultCrcEndpoint;
 
