@@ -632,10 +632,6 @@ class SENTRY_API USentrySettings : public UObject
 		Meta = (DisplayName = "Forward log messages with verbosity level"))
 	FStructuredLogsLevels StructuredLogsLevels;
 
-	UPROPERTY(Config, EditAnywhere, Category = "Logs",
-		Meta = (DisplayName = "Also send breadcrumbs", ToolTip = "Whether log messages forwarded to structured logging also produce breadcrumbs. Other log messages follow the breadcrumb verbosity settings."))
-	bool AddBreadcrumbsWithStructuredLogs;
-
 	UPROPERTY(Config, EditAnywhere, Category = "Metrics",
 		Meta = (DisplayName = "Collect frame time metrics", ToolTip = "Automatically collect frame time and per-thread performance metrics (frame duration, game thread, render thread, GPU, FPS)."))
 	bool EnableAutoFrameTimeMetrics;

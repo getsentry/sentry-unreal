@@ -35,7 +35,6 @@ private:
 	TMap<ESentryLogLevel, bool> StructuredLoggingFlags;
 
 	TArray<FString> StructuredLogsCategories;
-	bool bAddBreadcrumbsWithStructuredLogs;
 
 	void CacheLoggingSettings(const USentrySettings& Settings);
 
