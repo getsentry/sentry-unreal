@@ -291,7 +291,8 @@ sentry_thread_stackwalk_mode_t FGenericPlatformSentryConverters::ThreadStackwalk
 	switch (mode)
 	{
 	case ESentryThreadStackwalkMode::CrashedThreadOnly:
-		return SENTRY_THREAD_STACKWALK_MODE_CRASHED_ONLY;
+		// TODO: SENTRY_THREAD_STACKWALK_MODE_SINGLE (sentry-native#2345)
+		return static_cast<sentry_thread_stackwalk_mode_t>(1);
 	case ESentryThreadStackwalkMode::AllThreads:
 		return SENTRY_THREAD_STACKWALK_MODE_ALL;
 	default:
