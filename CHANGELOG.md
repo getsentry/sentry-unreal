@@ -23,9 +23,9 @@
 - Bump Cocoa SDK from v9.36.0 to v9.37.0 ([#1757](https://github.com/getsentry/sentry-unreal/pull/1757), [#1767](https://github.com/getsentry/sentry-unreal/pull/1767))
   - [changelog](https://github.com/getsentry/sentry-cocoa/blob/main/CHANGELOG.md#9370)
   - [diff](https://github.com/getsentry/sentry-cocoa/compare/9.36.0...9.37.0)
-- Bump CLI from v0.51.0 to v4.7.0 ([#1758](https://github.com/getsentry/sentry-unreal/pull/1758), [#1763](https://github.com/getsentry/sentry-unreal/pull/1763), [#1764](https://github.com/getsentry/sentry-unreal/pull/1764))
-  - [changelog](https://github.com/getsentry/toolkit/blob/main/packages/cli/CHANGELOG.md#470)
-  - [diff](https://github.com/getsentry/toolkit/compare/cli@0.51.0...cli@4.7.0)
+- Bump CLI from v0.51.0 to v4.8.0 ([#1758](https://github.com/getsentry/sentry-unreal/pull/1758), [#1763](https://github.com/getsentry/sentry-unreal/pull/1763), [#1764](https://github.com/getsentry/sentry-unreal/pull/1764), [#1766](https://github.com/getsentry/sentry-unreal/pull/1766))
+  - [changelog](https://github.com/getsentry/toolkit/blob/main/packages/cli/CHANGELOG.md#480)
+  - [diff](https://github.com/getsentry/toolkit/compare/cli@0.51.0...cli@4.8.0)
 
 ## 1.28.0
 
