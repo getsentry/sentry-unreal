@@ -29,6 +29,9 @@
 - Bump Native SDK from v0.17.7 to v0.17.8 ([#1768](https://github.com/getsentry/sentry-unreal/pull/1768))
   - [changelog](https://github.com/getsentry/sentry-native/blob/master/CHANGELOG.md#0178)
   - [diff](https://github.com/getsentry/sentry-native/compare/0.17.7...0.17.8)
+- Bump Android Gradle Plugin from v6.28.0 to v6.29.0 ([#1770](https://github.com/getsentry/sentry-unreal/pull/1770))
+  - [changelog](https://github.com/getsentry/sentry-android-gradle-plugin/blob/main/CHANGELOG.md#6290)
+  - [diff](https://github.com/getsentry/sentry-android-gradle-plugin/compare/6.28.0...6.29.0)
 
 ## 1.28.0
 
