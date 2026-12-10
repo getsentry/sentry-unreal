@@ -26,6 +26,9 @@
 - Bump CLI from v0.51.0 to v4.8.0 ([#1758](https://github.com/getsentry/sentry-unreal/pull/1758), [#1763](https://github.com/getsentry/sentry-unreal/pull/1763), [#1764](https://github.com/getsentry/sentry-unreal/pull/1764), [#1766](https://github.com/getsentry/sentry-unreal/pull/1766))
   - [changelog](https://github.com/getsentry/toolkit/blob/main/packages/cli/CHANGELOG.md#480)
   - [diff](https://github.com/getsentry/toolkit/compare/cli@0.51.0...cli@4.8.0)
+- Bump Native SDK from v0.17.7 to v0.17.8 ([#1768](https://github.com/getsentry/sentry-unreal/pull/1768))
+  - [changelog](https://github.com/getsentry/sentry-native/blob/master/CHANGELOG.md#0178)
+  - [diff](https://github.com/getsentry/sentry-native/compare/0.17.7...0.17.8)
 
 ## 1.28.0
 
