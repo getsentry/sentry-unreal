@@ -17,11 +17,12 @@ on:
         - 5.6
         - 5.7
         - 5.8
+        - 5.9
       ue_repo:
         description: Set Unreal Engine repository
         required: true
         type: string
-        default: 'https://github.com/getsentry/UnrealEngine.git'
+        default: 'https://github.com/EpicGames/UnrealEngine.git'
       clean_disk:
         description: Clean up disk space before Docker build
         required: true

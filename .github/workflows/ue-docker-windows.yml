@@ -18,11 +18,12 @@ on:
         - 5.6
         - 5.7
         - 5.8
+        - 5.9
       ue_repo:
         description: Set Unreal Engine repository
         required: true
         type: string
-        default: 'https://github.com/getsentry/UnrealEngine.git'
+        default: 'https://github.com/EpicGames/UnrealEngine.git'
       clean_disk:
         description: Clean up disk space before Docker build
         required: true
@@ -71,6 +72,8 @@ jobs:
           architecture: 'x64'
 
       - name: Install unreal-docker
+        env:
+          UE_VERSION: ${{ inputs.ue_version }}
         run: |
             Invoke-WebRequest -Uri "https://github.com/adamrehn/ue4-docker/archive/refs/tags/v0.0.116.zip" -OutFile "ue-docker.zip"
             Expand-Archive -Path "ue-docker.zip" -DestinationPath "."
@@ -78,6 +81,13 @@ jobs:
             # Patch install-prerequisites.ps1 to fix pre-requisites image build
             $file = "src\ue4docker\dockerfiles\ue4-build-prerequisites\windows\install-prerequisites.ps1"
             (Get-Content $file) -replace 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', 'Microsoft.VisualStudio.Component.VC.14.38.17.8.x86.x64' | Set-Content $file
+            # UE 5.9 requires Windows SDK 10.0.22621+ and prefers MSVC 14.44
+            if ($env:UE_VERSION -eq "5.9") {
+              (Get-Content $file) `
+                -replace '\$windows_sdk_version = 20348', '$windows_sdk_version = 22621' `
+                -replace 'Windows10SDK\.\$windows_sdk_version', 'Windows11SDK.$windows_sdk_version' `
+                -replace 'VC\.14\.38\.17\.8\.x86\.x64', 'VC.14.44.17.14.x86.x64' | Set-Content $file
+            }
             # Install the patched ue4-docker package
             pip install -e .
 
@@ -93,6 +103,14 @@ jobs:
           DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
           VS_VERSION: ${{ steps.set_vs_version.outputs.vs_version }}
         run: |
+          # UE 5.9+ installs emscripten in a custom prerequisites image and adds the Wasm target to the installed build
+          $prereqs = "./docker/ue-windows-prerequisites-$env:UE_VERSION.dockerfile"
+          $extraArgs = @()
+          $buildgraphArgs = "-set:WithClient=false -set:WithServer=false"
+          if (Test-Path $prereqs) {
+            $extraArgs += "--prerequisites-dockerfile=$prereqs"
+            $buildgraphArgs += " -set:WithWasm=true -set:WithWasmWin64=true"
+          }
           ue4-docker build custom -repo="$env:UE_REPO" -branch="$env:UE_VERSION" `
           -basetag ltsc2022 `
           -suffix "$env:UE_VERSION" `
@@ -104,7 +122,8 @@ jobs:
           --exclude debug `
           --exclude templates `
           --exclude ddc `
-          --opt buildgraph-args="-set:WithClient=false -set:WithServer=false"
+          --opt buildgraph-args="$buildgraphArgs" `
+          @extraArgs
 
       - name: Log in to GitHub package registry
         uses: docker/login-action@b45d80f862d83dbcd57f89517bcf500b2ab88fb2
