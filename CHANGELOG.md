@@ -7,7 +7,7 @@
 - Remove `AddBreadcrumbsWithStructuredLogs` setting ([#1760](https://github.com/getsentry/sentry-unreal/pull/1760))
 - Remove getter functions from `USentryScope` ([#1761](https://github.com/getsentry/sentry-unreal/pull/1761))
 
-## Unreleased
+## 1.29.0
 
 ### Features
 
@@ -24,12 +24,21 @@
 - Bump Crash Reporter from v0.3.6 to v0.4.0 ([#1750](https://github.com/getsentry/sentry-unreal/pull/1750))
   - [changelog](https://github.com/getsentry/sentry-desktop-crash-reporter/blob/main/CHANGELOG.md#040)
   - [diff](https://github.com/getsentry/sentry-desktop-crash-reporter/compare/0.3.6...0.4.0)
-- Bump Java SDK from v8.66.0 to v8.67.0 ([#1753](https://github.com/getsentry/sentry-unreal/pull/1753))
-  - [changelog](https://github.com/getsentry/sentry-java/blob/main/CHANGELOG.md#8670)
-  - [diff](https://github.com/getsentry/sentry-java/compare/8.66.0...8.67.0)
-- Bump Cocoa SDK from v9.36.0 to v9.36.1 ([#1757](https://github.com/getsentry/sentry-unreal/pull/1757))
-  - [changelog](https://github.com/getsentry/sentry-cocoa/blob/main/CHANGELOG.md#9361)
-  - [diff](https://github.com/getsentry/sentry-cocoa/compare/9.36.0...9.36.1)
+- Bump Java SDK from v8.66.0 to v8.68.0 ([#1753](https://github.com/getsentry/sentry-unreal/pull/1753), [#1769](https://github.com/getsentry/sentry-unreal/pull/1769))
+  - [changelog](https://github.com/getsentry/sentry-java/blob/main/CHANGELOG.md#8680)
+  - [diff](https://github.com/getsentry/sentry-java/compare/8.66.0...8.68.0)
+- Bump Cocoa SDK from v9.36.0 to v9.37.0 ([#1757](https://github.com/getsentry/sentry-unreal/pull/1757), [#1767](https://github.com/getsentry/sentry-unreal/pull/1767))
+  - [changelog](https://github.com/getsentry/sentry-cocoa/blob/main/CHANGELOG.md#9370)
+  - [diff](https://github.com/getsentry/sentry-cocoa/compare/9.36.0...9.37.0)
+- Bump CLI from v0.51.0 to v4.8.0 ([#1758](https://github.com/getsentry/sentry-unreal/pull/1758), [#1763](https://github.com/getsentry/sentry-unreal/pull/1763), [#1764](https://github.com/getsentry/sentry-unreal/pull/1764), [#1766](https://github.com/getsentry/sentry-unreal/pull/1766))
+  - [changelog](https://github.com/getsentry/toolkit/blob/main/packages/cli/CHANGELOG.md#480)
+  - [diff](https://github.com/getsentry/toolkit/compare/cli@0.51.0...cli@4.8.0)
+- Bump Native SDK from v0.17.7 to v0.17.8 ([#1768](https://github.com/getsentry/sentry-unreal/pull/1768))
+  - [changelog](https://github.com/getsentry/sentry-native/blob/master/CHANGELOG.md#0178)
+  - [diff](https://github.com/getsentry/sentry-native/compare/0.17.7...0.17.8)
+- Bump Android Gradle Plugin from v6.28.0 to v6.29.0 ([#1770](https://github.com/getsentry/sentry-unreal/pull/1770))
+  - [changelog](https://github.com/getsentry/sentry-android-gradle-plugin/blob/main/CHANGELOG.md#6290)
+  - [diff](https://github.com/getsentry/sentry-android-gradle-plugin/compare/6.28.0...6.29.0)
 
 ## 2.0.0-beta.1
 
