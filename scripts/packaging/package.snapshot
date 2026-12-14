@@ -13,7 +13,9 @@ Content/Python/sentry_unreal/toolsets/sentry.py
 Gradle/gradle-wrapper.properties
 LICENSE
 Resources/Icon128.png
+Scripts/post_build_steps.bat
 Scripts/post_build_steps.py
+Scripts/post_build_steps.sh
 Scripts/upload_debug_symbols.py
 sentry-cli.properties
 sentry-crash-reporter.properties
