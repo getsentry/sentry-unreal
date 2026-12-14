@@ -9,6 +9,7 @@
 
 ### Fixes
 
+- Fix debug and shader symbols upload failing on UE 5.9 ([#1772](https://github.com/getsentry/sentry-unreal/pull/1772))
 - Fix plugin settings downloads being interrupted by leaving the settings page ([#1755](https://github.com/getsentry/sentry-unreal/pull/1755))
 - Fix native hang tracking reporting map loads, seamless travel and blocking level streaming as app hangs ([#1751](https://github.com/getsentry/sentry-unreal/pull/1751))
 
