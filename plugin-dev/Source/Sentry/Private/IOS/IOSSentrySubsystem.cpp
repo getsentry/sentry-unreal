@@ -91,9 +91,9 @@ void FIOSSentrySubsystem::InitWithSettings(const USentrySettings* settings, cons
 	FAppleSentrySubsystem::InitWithSettings(settings, callbackHandlers);
 }
 
-void FIOSSentrySubsystem::HandleAssert()
+void FIOSSentrySubsystem::HandleAssert(const FString& Message)
 {
-	FAppleSentrySubsystem::HandleAssert();
+	FAppleSentrySubsystem::HandleAssert(Message);
 
 	if (isScreenshotAttachmentEnabled)
 	{

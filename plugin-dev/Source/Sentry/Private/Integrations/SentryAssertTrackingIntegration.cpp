@@ -6,6 +6,8 @@
 
 #include "Interface/SentrySubsystemInterface.h"
 
+#include "Utils/SentryAssertUtils.h"
+
 #include "CoreGlobals.h"
 
 FSentryAssertTrackingIntegration::FSentryAssertTrackingIntegration(const TSharedRef<ISentrySubsystem>& InNativeImpl)
@@ -28,7 +30,7 @@ bool FSentryAssertTrackingIntegration::Setup(const USentrySettings& Settings)
 	// Capture the native implementation by value so the handler doesn't depend on this integration's lifetime.
 	AssertHandle = ErrorOutputDevice->OnAssert.AddLambda([NativeImpl = NativeImpl](const FString& Message)
 	{
-		NativeImpl->HandleAssert();
+		NativeImpl->HandleAssert(SentryAssertUtils::FormatAssertMessage(Message));
 	});
 
 	GError = ErrorOutputDevice.Get();

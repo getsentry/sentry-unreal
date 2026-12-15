@@ -563,7 +563,7 @@ TSharedPtr<ISentryTransactionContext> FAndroidSentrySubsystem::ContinueTrace(con
 	return MakeShareable(new FAndroidSentryTransactionContext(*transactionContext));
 }
 
-void FAndroidSentrySubsystem::HandleAssert()
+void FAndroidSentrySubsystem::HandleAssert(const FString& Message)
 {
 	// Set on the NDK scope directly since Java scope sync is asynchronous and may not finish before the crash
 	if (void* libsentryHandle = dlopen("libsentry.so", RTLD_NOLOAD | RTLD_NOW))

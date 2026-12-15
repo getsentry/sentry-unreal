@@ -805,7 +805,7 @@ TSharedPtr<ISentryTransactionContext> FAppleSentrySubsystem::ContinueTrace(const
 	return context;
 }
 
-void FAppleSentrySubsystem::HandleAssert()
+void FAppleSentrySubsystem::HandleAssert(const FString& Message)
 {
 	// Assert crashes are reported on the next launch, so record the type on the scope beforehand
 	SetTag(TEXT("CrashType"), FGenericCrashContext::GetCrashTypeString(ECrashContextType::Assert));
