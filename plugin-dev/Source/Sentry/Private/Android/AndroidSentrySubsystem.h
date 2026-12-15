@@ -74,10 +74,13 @@ private:
 	void PauseAppHangTracking();
 	void ResolveAppHangFunctions();
 
+	void SetNativeAssertContext(void* LibsentryHandle, const FString& Message) const;
+
 	void (*AppHangHeartbeatFunc)() = nullptr;
 	void (*AppHangPauseFunc)() = nullptr;
 
 	bool bNdkAppHangTracking = false;
+	bool bNdkEnabled = false;
 
 	bool isScreenshotAttachmentEnabled = false;
 	bool isGameStateBackedUp = false;

@@ -35,6 +35,7 @@ import io.sentry.android.core.SentryAndroid;
 import io.sentry.android.core.SentryAndroidOptions;
 import io.sentry.protocol.Feedback;
 import io.sentry.protocol.Mechanism;
+import io.sentry.protocol.Message;
 import io.sentry.protocol.SentryException;
 import io.sentry.protocol.SentryId;
 import io.sentry.SentryAttributeType;
@@ -610,6 +611,18 @@ public class SentryBridgeJava {
 					event.setTag("CrashType", "Hang");
 				} else if (event.isCrashed()) {
 					event.setTag("CrashType", "Crash");
+				}
+			}
+
+			// Assert crashes are reported on the next launch with the message recorded on the native scope by `HandleAssert`
+			final Object assertContext = event.getContexts().remove("unreal_assert");
+			if (event.isCrashed() && assertContext instanceof Map) {
+				final Object assertMessage = ((Map<?, ?>) assertContext).get("message");
+				if (assertMessage instanceof String) {
+					final Message eventMessage = new Message();
+					eventMessage.setMessage((String) assertMessage);
+					eventMessage.setFormatted((String) assertMessage);
+					event.setMessage(eventMessage);
 				}
 			}
 

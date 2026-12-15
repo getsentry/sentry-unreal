@@ -68,6 +68,7 @@ void FAndroidSentrySubsystem::InitWithSettings(const USentrySettings* settings, 
 	}
 
 	bNdkAppHangTracking = settings->EnableHangTracking && settings->UseNativeHangTracking;
+	bNdkEnabled = settings->AndroidCrashBackend != ESentryAndroidCrashBackend::TombstoneOnly;
 
 	TSharedPtr<FJsonObject> SettingsJson = MakeShareable(new FJsonObject);
 	SettingsJson->SetStringField(TEXT("dsn"), settings->Dsn);
@@ -92,7 +93,7 @@ void FAndroidSentrySubsystem::InitWithSettings(const USentrySettings* settings, 
 	SettingsJson->SetNumberField(TEXT("anrTimeoutMillis"), settings->AppNotRespondingTimeout * 1000.0f);
 	SettingsJson->SetBoolField(TEXT("enableNdkAppHangTracking"), bNdkAppHangTracking);
 	SettingsJson->SetNumberField(TEXT("ndkAppHangTimeoutMillis"), settings->HangTimeoutDuration * 1000.0f);
-	SettingsJson->SetBoolField(TEXT("enableNdk"), settings->AndroidCrashBackend != ESentryAndroidCrashBackend::TombstoneOnly);
+	SettingsJson->SetBoolField(TEXT("enableNdk"), bNdkEnabled);
 	SettingsJson->SetBoolField(TEXT("enableTombstone"),
 		settings->AndroidCrashBackend == ESentryAndroidCrashBackend::TombstoneOnly || settings->AndroidCrashBackend == ESentryAndroidCrashBackend::TombstoneMergedWithNdk);
 	SettingsJson->SetBoolField(TEXT("enableAutoLogAttachment"), settings->EnableAutoLogAttachment);
@@ -565,15 +566,31 @@ TSharedPtr<ISentryTransactionContext> FAndroidSentrySubsystem::ContinueTrace(con
 
 void FAndroidSentrySubsystem::HandleAssert(const FString& Message)
 {
-	// Set on the NDK scope directly since Java scope sync is asynchronous and may not finish before the crash
-	if (void* libsentryHandle = dlopen("libsentry.so", RTLD_NOLOAD | RTLD_NOW))
+	if (bNdkEnabled)
 	{
-		if (auto SetTagFunc = reinterpret_cast<void (*)(const char*, const char*)>(dlsym(libsentryHandle, "sentry_set_tag")))
+		// Set on the NDK scope directly since Java scope sync is asynchronous and may not finish before the crash
+		if (void* libsentryHandle = dlopen("libsentry.so", RTLD_NOLOAD | RTLD_NOW))
 		{
-			SetTagFunc("CrashType", TCHAR_TO_UTF8(FGenericCrashContext::GetCrashTypeString(ECrashContextType::Assert)));
-		}
+			if (auto SetTagFunc = reinterpret_cast<void (*)(const char*, const char*)>(dlsym(libsentryHandle, "sentry_set_tag")))
+			{
+				SetTagFunc("CrashType", TCHAR_TO_UTF8(FGenericCrashContext::GetCrashTypeString(ECrashContextType::Assert)));
+			}
 
-		dlclose(libsentryHandle);
+			if (!Message.IsEmpty())
+			{
+				SetNativeAssertContext(libsentryHandle, Message);
+			}
+
+			dlclose(libsentryHandle);
+		}
+	}
+	else if (!Message.IsEmpty())
+	{
+		// Without the NDK the crash is reported only from the tombstone, which includes the abort message
+		if (auto SetAbortMessageFunc = reinterpret_cast<void (*)(const char*)>(dlsym(RTLD_DEFAULT, "android_set_abort_message")))
+		{
+			SetAbortMessageFunc(TCHAR_TO_UTF8(*Message));
+		}
 	}
 
 	GError->HandleError();
@@ -683,4 +700,28 @@ void FAndroidSentrySubsystem::ResolveAppHangFunctions()
 
 		dlclose(libsentryHandle);
 	}
+}
+
+void FAndroidSentrySubsystem::SetNativeAssertContext(void* LibsentryHandle, const FString& Message) const
+{
+	// Same layout as `sentry_value_t` in sentry.h, so values can be passed to functions resolved from libsentry.so
+	union FNativeSentryValue
+	{
+		uint64 Bits;
+		double Double;
+	};
+
+	auto NewObjectFunc = reinterpret_cast<FNativeSentryValue (*)()>(dlsym(LibsentryHandle, "sentry_value_new_object"));
+	auto NewStringFunc = reinterpret_cast<FNativeSentryValue (*)(const char*)>(dlsym(LibsentryHandle, "sentry_value_new_string"));
+	auto SetByKeyFunc = reinterpret_cast<int (*)(FNativeSentryValue, const char*, FNativeSentryValue)>(dlsym(LibsentryHandle, "sentry_value_set_by_key"));
+	auto SetContextFunc = reinterpret_cast<void (*)(const char*, FNativeSentryValue)>(dlsym(LibsentryHandle, "sentry_set_context"));
+
+	if (!NewObjectFunc || !NewStringFunc || !SetByKeyFunc || !SetContextFunc)
+	{
+		return;
+	}
+
+	FNativeSentryValue AssertContext = NewObjectFunc();
+	SetByKeyFunc(AssertContext, "message", NewStringFunc(TCHAR_TO_UTF8(*Message)));
+	SetContextFunc("unreal_assert", AssertContext);
 }
