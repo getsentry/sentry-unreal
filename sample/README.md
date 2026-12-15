@@ -103,7 +103,7 @@ The following test switches are supported:
 - `-crash-capture` - generic nullptr-dereferencing crash
 - `-crash-stack-overflow` - stack overflow crash
 - `-crash-memory-corruption` - memory corruption crash
-- `-crash-assert` - `check()` assertion failure
+- `-crash-assert` - `checkf()` assertion failure with a formatted message
 - `-crash-oom` - out-of-memory crash
 - `-crash-alloc-corruption` - latent allocator corruption
 - `-crash-gpu-hang` - GPU hang triggered ~10 seconds after startup (requires a real RHI, i.e. no `-nullrhi`)
