@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Fix debug and shader symbols upload failing on UE 5.9 ([#1772](https://github.com/getsentry/sentry-unreal/pull/1772))
+
 ## 1.29.0
 
 ### Features
