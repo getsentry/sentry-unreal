@@ -4,8 +4,8 @@ name: Build UE consoles runner image
 # matching AutoSDK bundles into a Windows runner image. Console SDKs are not
 # installed on the runner directly - everything resolves through AutoSDK from UE_SDKS_ROOT.
 #
-# Both trees are pulled from ghcr as OCI artifacts, published by
-# ue-oci-consoles.yml as unreal-docker:5.8-consoles and :5.8-autosdk.
+# Both trees are pulled from ghcr as OCI artifacts unreal-docker:<UE_VERSION>-consoles
+# and :<UE_VERSION>-autosdk.
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  UE_VERSION: '5.8'
+  UE_VERSION: '5.9'
   UE_INSTALL_ROOT: C:\UnrealEngine
   AUTOSDK_ROOT: C:\AutoSDK
 
