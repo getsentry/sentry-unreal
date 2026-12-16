@@ -293,7 +293,6 @@ void FAppleSentrySubsystem::InitWithSettings(const USentrySettings* settings, co
 					}
 				}
 
-				// Assert crashes are reported on the next launch with the message recorded on the scope by `HandleAssert`
 				TMap<FString, FSentryVariant> assertContext;
 				if (eventApple.TryGetContext(TEXT("unreal_assert"), assertContext))
 				{

@@ -614,7 +614,6 @@ public class SentryBridgeJava {
 				}
 			}
 
-			// Assert crashes are reported on the next launch with the message recorded on the native scope by `HandleAssert`
 			final Object assertContext = event.getContexts().remove("unreal_assert");
 			if (event.isCrashed() && assertContext instanceof Map) {
 				final Object assertMessage = ((Map<?, ?>) assertContext).get("message");
