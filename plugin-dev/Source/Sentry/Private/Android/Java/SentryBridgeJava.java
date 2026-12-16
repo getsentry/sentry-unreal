@@ -16,6 +16,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import io.sentry.Attachment;
@@ -348,6 +349,22 @@ public class SentryBridgeJava {
 		return false;
 	}
 
+	private static boolean isTombstoneAssertEvent(final SentryEvent event) {
+		final List<SentryException> exceptions = event.getExceptions();
+		if (exceptions == null || exceptions.isEmpty()) {
+			return false;
+		}
+
+		final Mechanism mechanism = exceptions.get(0).getMechanism();
+		if (mechanism == null || !"Tombstone".equals(mechanism.getType())) {
+			return false;
+		}
+
+		final Message message = event.getMessage();
+		final String formatted = message != null ? message.getFormatted() : null;
+		return formatted != null && (formatted.startsWith("Assertion failed:") || formatted.startsWith("Fatal error:") || formatted.startsWith("LowLevelFatalError"));
+	}
+
 	public static boolean isEmptyId(final SentryId id) {
 		return id == null || SentryId.EMPTY_ID.equals(id);
 	}
@@ -609,6 +626,8 @@ public class SentryBridgeJava {
 				// Fatal hangs are unhandled too, so check them first
 				if (isAnrEvent(event)) {
 					event.setTag("CrashType", "Hang");
+				} else if (isTombstoneAssertEvent(event)) {
+					event.setTag("CrashType", "Assert");
 				} else if (event.isCrashed()) {
 					event.setTag("CrashType", "Crash");
 				}
