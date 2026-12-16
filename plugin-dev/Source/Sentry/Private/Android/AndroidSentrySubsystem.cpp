@@ -36,6 +36,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Utils/SentryScreenshotUtils.h"
 
+#include <android/set_abort_message.h>
 #include <dlfcn.h>
 
 FAndroidSentrySubsystem::FAndroidSentrySubsystem()
@@ -587,10 +588,7 @@ void FAndroidSentrySubsystem::HandleAssert(const FString& Message)
 	else if (!Message.IsEmpty())
 	{
 		// Without the NDK the crash is reported only from the tombstone, which includes the abort message
-		if (auto SetAbortMessageFunc = reinterpret_cast<void (*)(const char*)>(dlsym(RTLD_DEFAULT, "android_set_abort_message")))
-		{
-			SetAbortMessageFunc(TCHAR_TO_UTF8(*Message));
-		}
+		android_set_abort_message(TCHAR_TO_UTF8(*Message));
 	}
 
 	GError->HandleError();
