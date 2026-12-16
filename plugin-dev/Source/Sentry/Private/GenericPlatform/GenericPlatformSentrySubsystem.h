@@ -71,7 +71,7 @@ public:
 	virtual TSharedPtr<ISentryTransaction> StartTransactionWithContextAndOptions(TSharedPtr<ISentryTransactionContext> context, const FSentryTransactionOptions& options) override;
 	virtual TSharedPtr<ISentryTransactionContext> ContinueTrace(const FString& sentryTrace, const TArray<FString>& baggageHeaders) override;
 
-	virtual void HandleAssert() override {}
+	virtual void HandleAssert(const FString& Message) override;
 	virtual bool IsHangTrackingSupported() const override { return false; }
 	virtual bool IsNativeHangTrackingEnabled() const override { return bNativeHangTracking; }
 	virtual void PauseHangTracking() override;
@@ -191,6 +191,9 @@ private:
 	TStrongObjectPtr<USentryHint> PooledCrashHint;
 
 	FThreadSafeBool bIsCrashing;
+
+	TArray<ANSICHAR> AssertMessage;
+	FThreadSafeBool bAssertMessageSet;
 };
 
 #endif

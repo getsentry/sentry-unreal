@@ -293,6 +293,18 @@ void FAppleSentrySubsystem::InitWithSettings(const USentrySettings* settings, co
 					}
 				}
 
+				TMap<FString, FSentryVariant> assertContext;
+				if (eventApple.TryGetContext(TEXT("unreal_assert"), assertContext))
+				{
+					eventApple.RemoveContext(TEXT("unreal_assert"));
+
+					const FSentryVariant* assertMessage = assertContext.Find(TEXT("message"));
+					if (eventApple.IsCrash() && !eventApple.IsAnr() && assertMessage && assertMessage->GetType() == ESentryVariantType::String)
+					{
+						eventApple.SetMessage(assertMessage->GetValue<FString>());
+					}
+				}
+
 				if (beforeSendHandler == nullptr)
 				{
 					return event;
@@ -805,10 +817,18 @@ TSharedPtr<ISentryTransactionContext> FAppleSentrySubsystem::ContinueTrace(const
 	return context;
 }
 
-void FAppleSentrySubsystem::HandleAssert()
+void FAppleSentrySubsystem::HandleAssert(const FString& Message)
 {
-	// Assert crashes are reported on the next launch, so record the type on the scope beforehand
+	// Assert crashes are reported on the next launch, so record the type and message on the scope beforehand
 	SetTag(TEXT("CrashType"), FGenericCrashContext::GetCrashTypeString(ECrashContextType::Assert));
+
+	if (!Message.IsEmpty())
+	{
+		TMap<FString, FSentryVariant> assertContext;
+		assertContext.Add(TEXT("message"), Message);
+
+		SetContext(TEXT("unreal_assert"), assertContext);
+	}
 }
 
 bool FAppleSentrySubsystem::IsHangTrackingSupported() const

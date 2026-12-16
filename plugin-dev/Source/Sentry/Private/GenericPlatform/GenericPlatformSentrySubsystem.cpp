@@ -449,6 +449,13 @@ sentry_value_t FGenericPlatformSentrySubsystem::OnCrash(const sentry_ucontext_t*
 
 	SetEventCrashType(event, ResolveCrashType());
 
+	if (bAssertMessageSet)
+	{
+		sentry_value_t message = sentry_value_new_object();
+		sentry_value_set_by_key(message, "formatted", sentry_value_new_string(AssertMessage.GetData()));
+		sentry_value_set_by_key(event, "message", message);
+	}
+
 	AddCrashMemoryContext(event);
 
 	// At this point crash events are handled the same way as non-fatal ones,
@@ -521,6 +528,20 @@ ECrashContextType FGenericPlatformSentrySubsystem::ResolveCrashType() const
 	}
 
 	return ECrashContextType::Crash;
+}
+
+void FGenericPlatformSentrySubsystem::HandleAssert(const FString& Message)
+{
+	// Convert the message now: the crash handler that reads it later must not allocate or convert strings
+	if (Message.IsEmpty() || bAssertMessageSet)
+	{
+		return;
+	}
+
+	const FTCHARToUTF8 MessageUtf8(*Message);
+	AssertMessage.Append(reinterpret_cast<const ANSICHAR*>(MessageUtf8.Get()), MessageUtf8.Length() + 1);
+
+	bAssertMessageSet = true;
 }
 
 void FGenericPlatformSentrySubsystem::InitCrashReporter(const USentrySettings* Settings)
@@ -634,6 +655,7 @@ FGenericPlatformSentrySubsystem::FGenericPlatformSentrySubsystem()
 	, isGpuCrashSplitEnabled(false)
 	, bNativeHangTracking(false)
 	, initTimestamp(FDateTime::UtcNow())
+	, bAssertMessageSet(false)
 {
 }
 
