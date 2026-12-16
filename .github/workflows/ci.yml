@@ -150,18 +150,18 @@ jobs:
         run: |
           if [[ "$IS_PR" == "true" ]]; then
             # PRs: legacy 4.27 (where supported) + 3 latest
-            echo 'linux=["4.27","5.6","5.7","5.8"]'   >> "$GITHUB_OUTPUT"
-            echo 'windows=["4.27","5.6","5.7","5.8"]' >> "$GITHUB_OUTPUT"
-            echo 'android=["5.6","5.7","5.8"]'        >> "$GITHUB_OUTPUT"
+            echo 'linux=["4.27","5.7","5.8","5.9"]'   >> "$GITHUB_OUTPUT"
+            echo 'windows=["4.27","5.7","5.8","5.9"]' >> "$GITHUB_OUTPUT"
+            echo 'android=["5.7","5.8","5.9"]'        >> "$GITHUB_OUTPUT"
           else
             # main / release: full set
-            echo 'linux=["4.27","5.2","5.3","5.4","5.5","5.6","5.7","5.8"]' >> "$GITHUB_OUTPUT"
-            echo 'windows=["4.27","5.5","5.6","5.7","5.8"]'                 >> "$GITHUB_OUTPUT"
-            echo 'android=["5.4","5.5","5.6","5.7","5.8"]'                  >> "$GITHUB_OUTPUT"
+            echo 'linux=["4.27","5.5","5.6","5.7","5.8","5.9"]' >> "$GITHUB_OUTPUT"
+            echo 'windows=["4.27","5.7","5.8","5.9"]'           >> "$GITHUB_OUTPUT"
+            echo 'android=["5.5","5.6","5.7","5.8","5.9"]'      >> "$GITHUB_OUTPUT"
           fi
           # macOS/iOS: must match engine versions published to the registry by the ue-oci-macos workflow
-          echo 'macos=["5.8"]' >> "$GITHUB_OUTPUT"
-          echo 'ios=["5.8"]'   >> "$GITHUB_OUTPUT"
+          echo 'macos=["5.9"]' >> "$GITHUB_OUTPUT"
+          echo 'ios=["5.9"]'   >> "$GITHUB_OUTPUT"
 
   build-linux:
     needs: [generate-test-matrix]
