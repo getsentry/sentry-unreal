@@ -123,7 +123,7 @@ jobs:
 
       - name: Set execute permission for Python3
         # Python3 is needed for post-build symbol upload script
-        run: docker exec --user root unreal chmod +x /home/ue4/UnrealEngine/Engine/Binaries/ThirdParty/Python3/Linux/bin/python3
+        run: docker exec --user root unreal find /home/ue4/UnrealEngine/Engine/Binaries/ThirdParty/Python3 -path "*/Linux/bin/python3*" -type f -exec chmod +x {} +
 
       - name: Update engine's build configuration
         run: |
