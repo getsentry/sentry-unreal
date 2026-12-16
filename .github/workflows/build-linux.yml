@@ -77,7 +77,8 @@ jobs:
             chown -R $uid /home/ue4/UnrealEngine/Engine/Binaries/ThirdParty/USD/UsdResources/Linux ;
             mkdir -p /home/ue4/UnrealEngine/Epic/UnrealEngine && chown -R $uid /home/ue4/UnrealEngine/Epic ;
             mkdir -p /home/ue4/UnrealEngine/Engine/Source/Epic/UnrealEngine && chown -R $uid /home/ue4/UnrealEngine/Engine/Source/Epic ;
-            mkdir -p /home/ue4/UnrealEngine/Engine/Intermediate/Build/BuildCookRun && chown -R $uid /home/ue4/UnrealEngine/Engine/Intermediate/Build/BuildCookRun "
+            mkdir -p /home/ue4/UnrealEngine/Engine/Intermediate/Build/BuildCookRun && chown -R $uid /home/ue4/UnrealEngine/Engine/Intermediate/Build/BuildCookRun ;
+            mkdir -p /home/ue4/UnrealEngine/Engine/Intermediate/Build/Linux/x64/UnrealGame && find /home/ue4/UnrealEngine/Engine/Intermediate/Build/Linux/x64/UnrealGame -type d -exec chown $uid {} + "
 
       - name: Download package
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
@@ -123,7 +124,7 @@ jobs:
 
       - name: Set execute permission for Python3
         # Python3 is needed for post-build symbol upload script
-        run: docker exec --user root unreal chmod +x /home/ue4/UnrealEngine/Engine/Binaries/ThirdParty/Python3/Linux/bin/python3
+        run: docker exec --user root unreal find /home/ue4/UnrealEngine/Engine/Binaries/ThirdParty/Python3 -path "*/Linux/bin/python3*" -type f -exec chmod +x {} +
 
       - name: Update engine's build configuration
         run: |
