@@ -567,6 +567,8 @@ TSharedPtr<ISentryTransactionContext> FAndroidSentrySubsystem::ContinueTrace(con
 
 void FAndroidSentrySubsystem::HandleAssert(const FString& Message)
 {
+	bool bNativeContextSet = false;
+
 	if (bNdkEnabled)
 	{
 		// Set on the NDK scope directly since Java scope sync is asynchronous and may not finish before the crash
@@ -579,15 +581,16 @@ void FAndroidSentrySubsystem::HandleAssert(const FString& Message)
 
 			if (!Message.IsEmpty())
 			{
-				SetNativeAssertContext(libsentryHandle, Message);
+				bNativeContextSet = SetNativeAssertContext(libsentryHandle, Message);
 			}
 
 			dlclose(libsentryHandle);
 		}
 	}
-	else if (!Message.IsEmpty())
+
+	if (!bNativeContextSet && !Message.IsEmpty())
 	{
-		// Without the NDK the crash is reported only from the tombstone, which includes the abort message
+		// Without the NDK, or before it is loaded, the crash is reported only from the tombstone, which includes the abort message
 		android_set_abort_message(TCHAR_TO_UTF8(*Message));
 	}
 
@@ -700,7 +703,7 @@ void FAndroidSentrySubsystem::ResolveAppHangFunctions()
 	}
 }
 
-void FAndroidSentrySubsystem::SetNativeAssertContext(void* LibsentryHandle, const FString& Message) const
+bool FAndroidSentrySubsystem::SetNativeAssertContext(void* LibsentryHandle, const FString& Message) const
 {
 	// Same layout as `sentry_value_t` in sentry.h, so values can be passed to functions resolved from libsentry.so
 	union FNativeSentryValue
@@ -716,10 +719,12 @@ void FAndroidSentrySubsystem::SetNativeAssertContext(void* LibsentryHandle, cons
 
 	if (!NewObjectFunc || !NewStringFunc || !SetByKeyFunc || !SetContextFunc)
 	{
-		return;
+		return false;
 	}
 
 	FNativeSentryValue AssertContext = NewObjectFunc();
 	SetByKeyFunc(AssertContext, "message", NewStringFunc(TCHAR_TO_UTF8(*Message)));
 	SetContextFunc("unreal_assert", AssertContext);
+
+	return true;
 }

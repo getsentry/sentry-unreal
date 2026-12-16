@@ -74,7 +74,7 @@ private:
 	void PauseAppHangTracking();
 	void ResolveAppHangFunctions();
 
-	void SetNativeAssertContext(void* LibsentryHandle, const FString& Message) const;
+	bool SetNativeAssertContext(void* LibsentryHandle, const FString& Message) const;
 
 	void (*AppHangHeartbeatFunc)() = nullptr;
 	void (*AppHangPauseFunc)() = nullptr;
