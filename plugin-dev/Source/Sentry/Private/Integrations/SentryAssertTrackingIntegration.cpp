@@ -8,6 +8,8 @@
 
 #include "Interface/SentrySubsystemInterface.h"
 
+#include "Utils/SentryAssertUtils.h"
+
 #include "CoreGlobals.h"
 
 FSentryAssertTrackingIntegration::FSentryAssertTrackingIntegration(const TSharedRef<ISentrySubsystem>& InNativeImpl)
@@ -33,7 +35,7 @@ bool FSentryAssertTrackingIntegration::Setup(const USentrySettings& Settings)
 		// User handlers run first since HandleAssert may not return on some platforms
 		FSentryDelegates::OnAssert.Broadcast(Message);
 
-		NativeImpl->HandleAssert();
+		NativeImpl->HandleAssert(SentryAssertUtils::FormatAssertMessage(Message));
 	});
 
 	GError = ErrorOutputDevice.Get();

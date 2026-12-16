@@ -11,6 +11,7 @@ on:
         - 5.6
         - 5.7
         - 5.8
+        - 5.9
       download_link:
         description: URL of the pre-built engine archive (zip)
         required: true
@@ -35,7 +36,7 @@ jobs:
           DOWNLOAD_LINK: ${{ inputs.download_link }}
         run: |
           pipx install gdown
-          gdown --fuzzy "$DOWNLOAD_LINK" -O ue.zip
+          gdown "$DOWNLOAD_LINK" -O ue.zip
 
       - name: Push archive to the registry
         env:

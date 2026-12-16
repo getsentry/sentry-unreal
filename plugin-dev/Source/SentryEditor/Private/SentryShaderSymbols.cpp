@@ -197,6 +197,49 @@ TMap<FString, FString> FSentryShaderSymbols::ReadSymbolsInfo(const FString& Form
 	return Groups;
 }
 
+FString FSentryShaderSymbols::FindEnginePython()
+{
+	const FString Python3BinariesDir = FPaths::ConvertRelativePathToFull(FPaths::EngineDir() / TEXT("Binaries/ThirdParty/Python3"));
+
+	// UE 5.9+ keeps Python in a versioned folder
+	TArray<FString> Lines;
+	if (FFileHelper::LoadFileToStringArray(Lines, *(FPaths::EngineSourceDir() / TEXT("ThirdParty/Python3/PythonVersions.txt"))))
+	{
+		TMap<FString, FString> Values;
+		for (const FString& Line : Lines)
+		{
+			const FString TrimmedLine = Line.TrimStartAndEnd();
+			FString Key, Value;
+			if (!TrimmedLine.StartsWith(TEXT("#")) && TrimmedLine.Split(TEXT("="), &Key, &Value))
+			{
+				Values.Add(Key, Value);
+			}
+		}
+
+		const FString* Version = Values.Find(TEXT("DEFAULT_Win64"));
+		if (!Version)
+		{
+			Version = Values.Find(TEXT("DEFAULT"));
+		}
+
+		const FString* Dir = Version ? Values.Find(TEXT("DIR_") + *Version) : nullptr;
+		if (Dir)
+		{
+			const FString PythonPath = (*Dir == TEXT("."))
+										   ? Python3BinariesDir / TEXT("Win64/python.exe")
+										   : Python3BinariesDir / *Dir / TEXT("Win64/python.exe");
+			if (FPaths::FileExists(PythonPath))
+			{
+				return PythonPath;
+			}
+		}
+	}
+
+	// Older engines keep Python in an unversioned folder
+	const FString LegacyPythonPath = Python3BinariesDir / TEXT("Win64/python.exe");
+	return FPaths::FileExists(LegacyPythonPath) ? LegacyPythonPath : FString();
+}
+
 int32 FSentryShaderSymbols::Upload(const TArray<FString>& FormatDirs)
 {
 	const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("Sentry"));
@@ -207,7 +250,13 @@ int32 FSentryShaderSymbols::Upload(const TArray<FString>& FormatDirs)
 	}
 
 	const FString PluginDir = FPaths::ConvertRelativePathToFull(Plugin->GetBaseDir());
-	const FString PythonPath = FPaths::ConvertRelativePathToFull(FPaths::EngineDir() / TEXT("Binaries/ThirdParty/Python3/Win64/python.exe"));
+	const FString PythonPath = FindEnginePython();
+	if (PythonPath.IsEmpty())
+	{
+		UE_LOG(LogSentryShaderSymbols, Warning, TEXT("Shader symbols upload skipped: couldn't find the engine's bundled Python interpreter"));
+		return 1;
+	}
+
 	const FString ScriptPath = PluginDir / TEXT("Scripts/upload_debug_symbols.py");
 
 	FString Args = FString::Printf(TEXT("-B -X utf8 \"%s\" dxil \"%s\" \"%s\""), *ScriptPath, *FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()), *PluginDir);

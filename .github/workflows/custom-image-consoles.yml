@@ -4,8 +4,8 @@ name: Build UE consoles runner image
 # matching AutoSDK bundles into a Windows runner image. Console SDKs are not
 # installed on the runner directly - everything resolves through AutoSDK from UE_SDKS_ROOT.
 #
-# Both trees are pulled from ghcr as OCI artifacts, published by
-# ue-oci-consoles.yml as unreal-docker:5.8-consoles and :5.8-autosdk.
+# Both trees are pulled from ghcr as OCI artifacts unreal-docker:<UE_VERSION>-consoles
+# and :<UE_VERSION>-autosdk.
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  UE_VERSION: '5.8'
+  UE_VERSION: '5.9'
   UE_INSTALL_ROOT: C:\UnrealEngine
   AUTOSDK_ROOT: C:\AutoSDK
 
@@ -33,6 +33,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      # Keeps VS, Windows SDKs, .NET and LLVM (unlike clean-storage-win.ps1); must run before setup-oras.
+      - name: Free up disk space
+        shell: pwsh
+        run: |
+          $before = (Get-PSDrive C).Free
+          $paths = @(
+            'C:\Windows\Temp\*',
+            'C:\Users\*\AppData\Local\Temp\*',
+            'C:\ghcup',
+            'C:\hostedtoolcache',
+            'C:\Program Files\Android',
+            'C:\Program Files (x86)\Android',
+            'C:\Program Files\MongoDB',
+            'C:\Program Files\MySQL',
+            'C:\Program Files\PostgreSQL',
+            'C:\Program Files\Azure Cosmos DB Emulator',
+            'C:\Program Files\Google',
+            'C:\rtools44',
+            'C:\Julia',
+            'C:\Miniconda'
+          )
+          foreach ($p in $paths) { Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue }
+          if (Get-Command docker -ErrorAction SilentlyContinue) { docker system prune -a -f; $LASTEXITCODE = 0 }
+          Write-Host "Freed $([math]::Round(((Get-PSDrive C).Free - $before) / 1GB, 2)) GB, free: $([math]::Round((Get-PSDrive C).Free / 1GB, 2)) GB"
 
       - name: Install oras
         uses: oras-project/setup-oras@1d808f7d7f6995cc68b7bf507bfe5c5446e1dc9d # v2.0.1

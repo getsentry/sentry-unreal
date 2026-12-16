@@ -35,11 +35,11 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Android images carry the Android SDK/NDK platform files and are large, so the set is limited to
-      # the versions Android is actually tested on (5.4+)
+      # the versions Android is actually tested on (5.5+)
       - name: Pull Unreal Engine Docker images
         run: |
           set -e
-          tags=("5.4" "5.5" "5.6" "5.7" "5.8")
+          tags=("5.5" "5.6" "5.7" "5.8" "5.9")
           for tag in "${tags[@]}"; do
             echo "=== Pulling ${{ env.REGISTRY }}/getsentry/unreal-docker:${tag}-android ==="
             docker pull "${{ env.REGISTRY }}/getsentry/unreal-docker:${tag}-android"

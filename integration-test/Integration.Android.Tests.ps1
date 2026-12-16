@@ -455,6 +455,14 @@ Describe 'Sentry Unreal Android Integration Tests (<Platform>)' -ForEach $TestTa
             $tags = $script:AssertEvent.tags
             ($tags | Where-Object { $_.key -eq 'CrashType' }).value | Should -Be 'Assert'
         }
+
+        It "Should have assertion message" {
+            $script:AssertEvent.message.formatted | Should -Match 'Assertion failed: assertPtr != nullptr'
+            $script:AssertEvent.message.formatted | Should -Match 'Integration test assert message with value 42'
+            # The message comes from the native scope context rather than the tombstone
+            $script:AssertEvent.message.formatted | Should -Not -Match 'Fatal signal'
+            $script:AssertEvent.contexts.unreal_assert | Should -BeNullOrEmpty
+        }
     }
 
     Context "Ensure Capture Tests" {

@@ -93,7 +93,8 @@ void USentryPlaygroundCrashUtils::Terminate(ESentryAppTerminationType Type)
 		case ESentryAppTerminationType::Assert:
 			{
 				char *assertPtr = nullptr;
-				check(assertPtr != nullptr);
+				const int32 assertValue = 42;
+				checkf(assertPtr != nullptr, TEXT("Integration test assert message with value %d"), assertValue);
 			}
 			break;
 		case ESentryAppTerminationType::AssertReentrant:

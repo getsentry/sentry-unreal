@@ -17,11 +17,12 @@ on:
         - 5.6
         - 5.7
         - 5.8
+        - 5.9
       ue_repo:
         description: Set Unreal Engine repository
         required: true
         type: string
-        default: 'https://github.com/getsentry/UnrealEngine.git'
+        default: 'https://github.com/EpicGames/UnrealEngine.git'
       clean_disk:
         description: Clean up disk space before Docker build
         required: true
@@ -72,7 +73,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
-          python-version: '3.12.8'
+          python-version: '3.13'
           architecture: 'x64'
 
       - name: Install latest ue4-docker from PyPI

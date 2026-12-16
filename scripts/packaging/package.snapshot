@@ -13,7 +13,9 @@ Content/Python/sentry_unreal/toolsets/sentry.py
 Gradle/gradle-wrapper.properties
 LICENSE
 Resources/Icon128.png
+Scripts/post_build_steps.bat
 Scripts/post_build_steps.py
+Scripts/post_build_steps.sh
 Scripts/upload_debug_symbols.py
 sentry-cli.properties
 sentry-crash-reporter.properties
@@ -291,6 +293,7 @@ Source/Sentry/Private/SessionReplay/SentryVideoEncoderInclude.h
 Source/Sentry/Private/SessionReplay/SentryVideoEncoderInterface.h
 Source/Sentry/Private/SessionReplay/SentryVideoFrame.cpp
 Source/Sentry/Private/SessionReplay/SentryVideoFrame.h
+Source/Sentry/Private/Tests/SentryAssertUtils.spec.cpp
 Source/Sentry/Private/Tests/SentryAttachment.spec.cpp
 Source/Sentry/Private/Tests/SentryBreadcrumb.spec.cpp
 Source/Sentry/Private/Tests/SentryEvent.spec.cpp
@@ -303,6 +306,8 @@ Source/Sentry/Private/Tests/SentryTests.h
 Source/Sentry/Private/Tests/SentryUnicodeStrings.spec.cpp
 Source/Sentry/Private/Tests/SentryUser.spec.cpp
 Source/Sentry/Private/Tests/SentryVariant.spec.cpp
+Source/Sentry/Private/Utils/SentryAssertUtils.cpp
+Source/Sentry/Private/Utils/SentryAssertUtils.h
 Source/Sentry/Private/Utils/SentryCallbackHandlers.h
 Source/Sentry/Private/Utils/SentryCallbackUtils.cpp
 Source/Sentry/Private/Utils/SentryCallbackUtils.h

@@ -79,7 +79,7 @@ public:
 	virtual TSharedPtr<ISentryTransactionContext> ContinueTrace(const FString& sentryTrace, const TArray<FString>& baggageHeaders) = 0;
 
 	/** Unreal-specific methods that are not part of the platform's Sentry SDK API */
-	virtual void HandleAssert() = 0;
+	virtual void HandleAssert(const FString& Message) = 0;
 	virtual bool IsHangTrackingSupported() const = 0;
 	virtual bool IsNativeHangTrackingEnabled() const = 0;
 	virtual void PauseHangTracking() = 0;

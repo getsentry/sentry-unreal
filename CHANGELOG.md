@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Fix debug and shader symbols upload failing on UE 5.9 ([#1772](https://github.com/getsentry/sentry-unreal/pull/1772))
+- Fix crash events from failed assertions missing the assertion message ([#1776](https://github.com/getsentry/sentry-unreal/pull/1776))
+
 ## 2.0.0-beta.2
 
 > [!IMPORTANT]
