@@ -1,13 +1,6 @@
 # Changelog
 
-## Unreleased
-
-### Fixes
-
-- Fix debug and shader symbols upload failing on UE 5.9 ([#1772](https://github.com/getsentry/sentry-unreal/pull/1772))
-- Fix crash events from failed assertions missing the assertion message ([#1776](https://github.com/getsentry/sentry-unreal/pull/1776))
-
-## 2.0.0-beta.2
+## Unreleased (v2)
 
 > [!IMPORTANT]
 > The upcoming Unreal SDK 2.0.0 release introduces breaking changes to the plugin. Before upgrading, check the [migration guide](https://docs.sentry.io/platforms/unreal/migration/#migrating-to-200).
@@ -17,6 +10,13 @@
 
 - Remove `AddBreadcrumbsWithStructuredLogs` setting ([#1760](https://github.com/getsentry/sentry-unreal/pull/1760))
 - Remove getter functions from `USentryScope` ([#1761](https://github.com/getsentry/sentry-unreal/pull/1761))
+
+## Unreleased
+
+### Fixes
+
+- Fix debug and shader symbols upload failing on UE 5.9 ([#1772](https://github.com/getsentry/sentry-unreal/pull/1772))
+- Fix crash events from failed assertions missing the assertion message ([#1776](https://github.com/getsentry/sentry-unreal/pull/1776))
 
 ## 1.29.0
 
