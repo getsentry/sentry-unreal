@@ -7,6 +7,12 @@
 - Fix debug and shader symbols upload failing on UE 5.9 ([#1772](https://github.com/getsentry/sentry-unreal/pull/1772))
 - Fix crash events from failed assertions missing the assertion message ([#1776](https://github.com/getsentry/sentry-unreal/pull/1776))
 
+### Dependencies
+
+- Bump Java SDK from v8.68.0 to v8.69.0 ([#1780](https://github.com/getsentry/sentry-unreal/pull/1780))
+  - [changelog](https://github.com/getsentry/sentry-java/blob/main/CHANGELOG.md#8690)
+  - [diff](https://github.com/getsentry/sentry-java/compare/8.68.0...8.69.0)
+
 ## 1.29.0
 
 ### Features
