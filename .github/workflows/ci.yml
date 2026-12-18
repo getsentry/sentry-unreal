@@ -15,94 +15,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  android-sdk:
+  sdk:
+    name: ${{ matrix.target }}${{ matrix.backend && format(' {0}', matrix.backend) || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: Android, runsOn: ubuntu-latest }
+          - { target: IOS, runsOn: macos-26 }
+          - { target: Mac, backend: cocoa, runsOn: macos-26 }
+          - { target: Mac, backend: native, runsOn: macos-15 }
+          - { target: Linux, backend: crashpad, runsOn: ubuntu-latest, container: "ubuntu:20.04" }
+          - { target: Linux, backend: native, runsOn: ubuntu-latest, container: "ubuntu:20.04" }
+          - { target: LinuxArm64, backend: crashpad, runsOn: ubuntu-24.04-arm, container: "arm64v8/ubuntu:20.04" }
+          - { target: LinuxArm64, backend: native, runsOn: ubuntu-24.04-arm, container: "arm64v8/ubuntu:20.04" }
+          - { target: Win64, backend: crashpad, runsOn: windows-2022 }
+          - { target: Win64, backend: native, runsOn: windows-2022 }
+          - { target: WinArm64, backend: crashpad, runsOn: windows-11-vs2026-arm }
+          - { target: WinArm64, backend: native, runsOn: windows-11-vs2026-arm }
     uses: ./.github/workflows/sdk-build.yml
     with:
-      target: Android
-      runsOn: ubuntu-latest
-
-  ios-sdk:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: IOS
-      runsOn: macos-26
-
-  macos-cocoa-sdk:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: Mac
-      backend: cocoa
-      runsOn: macos-26
-
-  macos-native-sdk:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: Mac
-      backend: native
-      runsOn: macos-15
-
-  linux-sdk-crashpad:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: Linux
-      backend: crashpad
-      runsOn: ubuntu-latest
-      container: ubuntu:20.04
-
-  linux-sdk-native:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: Linux
-      backend: native
-      runsOn: ubuntu-latest
-      container: ubuntu:20.04
-
-  linux-arm64-sdk-crashpad:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: LinuxArm64
-      backend: crashpad
-      runsOn: ubuntu-24.04-arm
-      container: arm64v8/ubuntu:20.04
-
-  linux-arm64-sdk-native:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: LinuxArm64
-      backend: native
-      runsOn: ubuntu-24.04-arm
-      container: arm64v8/ubuntu:20.04
-
-  windows-sdk-crashpad:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: Win64
-      backend: crashpad
-      runsOn: windows-2022
-
-  windows-sdk-native:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: Win64
-      backend: native
-      runsOn: windows-2022
-
-  windows-arm64-sdk-crashpad:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: WinArm64
-      backend: crashpad
-      runsOn: windows-11-vs2026-arm
-
-  windows-arm64-sdk-native:
-    uses: ./.github/workflows/sdk-build.yml
-    with:
-      target: WinArm64
-      backend: native
-      runsOn: windows-11-vs2026-arm
+      target: ${{ matrix.target }}
+      backend: ${{ matrix.backend }}
+      runsOn: ${{ matrix.runsOn }}
+      container: ${{ matrix.container }}
 
   package:
-    needs: [android-sdk, ios-sdk, macos-cocoa-sdk, macos-native-sdk, linux-sdk-crashpad, linux-sdk-native, linux-arm64-sdk-crashpad, linux-arm64-sdk-native, windows-sdk-crashpad, windows-sdk-native, windows-arm64-sdk-crashpad, windows-arm64-sdk-native]
+    needs: [sdk]
     name: Package
     secrets:
       APPLE_CERT_DATA: ${{ secrets.APPLE_CERT_DATA }}
