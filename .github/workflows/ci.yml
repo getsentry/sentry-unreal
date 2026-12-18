@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   sdk:
-    name: SDK (${{ matrix.target }}${{ matrix.backend && format(' {0}', matrix.backend) || '' }})
+    name: ${{ matrix.target }}${{ matrix.backend && format(' {0}', matrix.backend) || '' }}
     strategy:
       fail-fast: false
       matrix:
