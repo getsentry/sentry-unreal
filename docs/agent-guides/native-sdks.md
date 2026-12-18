@@ -10,7 +10,7 @@ When implementing features that wrap native SDK functionality, check APIs in the
     - `plugin-dev/Source/ThirdParty/Linux/` - sentry-native (C headers + .a), subdirs: `Crashpad/`, `Native/`
     - `plugin-dev/Source/ThirdParty/LinuxArm64/` - same as Linux for ARM64
     - `plugin-dev/Source/ThirdParty/Mac/` - subdirs: `Cocoa/` (Objective-C headers + .dylib), `Native/` (C headers + .a)
-    - `plugin-dev/Source/ThirdParty/IOS/` - sentry-cocoa (`SentryObjC.xcframework`)
+    - `plugin-dev/Source/ThirdParty/IOS/` - sentry-cocoa (`SentryObjC.xcframework` for UE 5.5+, `SentryObjC.embeddedframework.zip` for older engines)
     - `plugin-dev/Source/ThirdParty/Android/` - sentry-java (.aar/.jar). These are compiled artifacts; read the Java/Kotlin API in `modules/sentry-java` instead.
 
 2. **Repo submodules** - full SDK sources in `modules/`:
@@ -18,7 +18,7 @@ When implementing features that wrap native SDK functionality, check APIs in the
     - `modules/sentry-cocoa` - sentry-cocoa submodule
     - `modules/sentry-java` - sentry-java submodule
 
-    If a submodule is empty, run `git submodule update --init modules/<sdk>`. The pinned submodule revision is the version the plugin builds against; prefer it over newer upstream code.
+    If a submodule is empty, run `git submodule update --init modules/<sdk>`. The pinned submodule revision is the SDK version the repo expects (unless dependencies were rebuilt locally from another checkout with `build-deps`); prefer it over newer upstream code.
 
 3. **Local source** - Check env vars specifying local repository path; if not set, prompt user; if not provided, proceed to next source:
     - `SENTRY_NATIVE_PATH` - sentry-native repository
@@ -36,4 +36,4 @@ When implementing features that wrap native SDK functionality, check APIs in the
 - sentry-cocoa: `plugin-dev/Source/Sentry/Private/Apple/` (Objective-C++), with overrides in `Mac/` and `IOS/`
 - sentry-java: `plugin-dev/Source/Sentry/Private/Android/` via JNI (`Jni/`, `Infrastructure/AndroidSentryJavaClasses.cpp`)
 
-The Null stub and the Android `-keep` rule requirements in `AGENTS.md` apply to every new wrapper.
+When a wrapper adds to the common interface or references a new `sentry-java` class through JNI, the Null stub and Android `-keep` rule requirements in `AGENTS.md` apply.

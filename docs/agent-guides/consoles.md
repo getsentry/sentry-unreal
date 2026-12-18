@@ -25,7 +25,7 @@ Local checkouts may be set via environment variables. Check them first, and only
 This builds extensions and integrates them into `sample/Platforms/{Platform}/`:
 - **Binaries copied** to `Plugins/Sentry/Source/ThirdParty/` (replaced on every run; after changing a console native dependency, rebuild and re-run the init script)
 - **Sources symlinked** for live editing (changes go directly to extension repo)
-- **Config symlinked** (`{Platform}Engine.ini`)
+- **Config symlinked** (`{Platform}Engine.ini`, when the extension provides one)
 
 Console SDK, environment and Unreal Engine setup requirements are in each extension repo's `unreal/CONTRIBUTING.md`.
 

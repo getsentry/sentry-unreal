@@ -33,7 +33,7 @@ Integration tests have two parts: a test action in the sample game, and a Pester
 
 ### Game side (`sample/`)
 
-A packaged `SentryPlayground` build runs one test action selected by a command-line switch, then exits:
+A packaged `SentryPlayground` build in `Development` configuration (`Shipping` builds lack the log output the harness parses) runs one test action selected by a command-line switch, then exits:
 
 ```bash
 SentryPlayground.exe -nullrhi -unattended -log -crash-capture
@@ -41,7 +41,7 @@ SentryPlayground.exe -nullrhi -unattended -log -crash-capture
 
 - Dispatch: `CheckForPendingIntegrationTest` in `sample/Source/SentryPlayground/SentryPlaygroundGameInstance.cpp` maps switches to test factories.
 - Implementations: `sample/Source/SentryPlayground/IntegrationTests/`, one class per test implementation (several crash switches share `FSentryCrashTest`), each extending `FSentryBaseIntegrationTest`.
-- Result contract: non-crash tests call `CompleteWithResult()`, which prints one line to stdout, `TEST_RESULT: {"test":"<name>","success":<true|false>,"message":"<text>"}`. Crash tests print `EVENT_CAPTURED: <event id>` and then crash on purpose; the harness uses the ID to find the crash event in Sentry.
+- Result contract: non-crash tests call `CompleteWithResult()`, which prints one line to stdout, `TEST_RESULT: {"test":"<name>","success":<true|false>,"message":"<text>"}`. Crash tests generate a GUID, set it as the `test.crash_id` tag, print `EVENT_CAPTURED: <guid>` and then crash on purpose. The GUID is not the Sentry event ID; the harness finds the crash event by searching for that tag. Crash events may only be uploaded on the next launch, so the harness relaunches the app with `-init-only` to flush them.
 - Plugin settings can be overridden per run: `-ini:Engine:[/Script/Sentry.SentrySettings]:<SettingName>=<Value>`.
 - Without a test switch, the game starts the normal demo UI.
 
