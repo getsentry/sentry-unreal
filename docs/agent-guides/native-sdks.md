@@ -36,4 +36,4 @@ When implementing features that wrap native SDK functionality, check APIs in the
 - sentry-cocoa: `plugin-dev/Source/Sentry/Private/Apple/` (Objective-C++), with overrides in `Mac/` and `IOS/`
 - sentry-java: `plugin-dev/Source/Sentry/Private/Android/` via JNI (`Jni/`, `Infrastructure/AndroidSentryJavaClasses.cpp`)
 
-When a wrapper adds to the common interface or references a new `sentry-java` class through JNI, the Null stub and Android `-keep` rule requirements in `AGENTS.md` apply.
+Add a Null stub when a wrapper extends the common interface, and an Android `-keep` rule when it references a new `sentry-java` class through JNI (see `AGENTS.md`).

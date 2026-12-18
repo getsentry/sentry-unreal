@@ -41,7 +41,7 @@ SentryPlayground.exe -nullrhi -unattended -log -crash-capture
 
 - Dispatch: `CheckForPendingIntegrationTest` in `sample/Source/SentryPlayground/SentryPlaygroundGameInstance.cpp` maps switches to test factories.
 - Implementations: `sample/Source/SentryPlayground/IntegrationTests/`, one class per test implementation (several crash switches share `FSentryCrashTest`), each extending `FSentryBaseIntegrationTest`.
-- Result contract: non-crash tests call `CompleteWithResult()`, which prints one line to stdout, `TEST_RESULT: {"test":"<name>","success":<true|false>,"message":"<text>"}`. Crash tests generate a GUID, set it as the `test.crash_id` tag, print `EVENT_CAPTURED: <guid>` and then crash on purpose. The GUID is not the Sentry event ID; the harness finds the crash event by searching for that tag. Crash events may only be uploaded on the next launch, so the harness relaunches the app with `-init-only` to flush them.
+- Result contract: non-crash tests call `CompleteWithResult()`, which prints one line to stdout, `TEST_RESULT: {"test":"<name>","success":<true|false>,"message":"<text>"}`. Crash tests generate a GUID, set it as the `test.crash_id` tag, print `EVENT_CAPTURED: <guid>` and then crash on purpose. The GUID is not the Sentry event ID; the harness finds the crash event by searching for that tag. On Android, iOS and macOS with the Cocoa backend, crash events are uploaded on the next launch, so the harness relaunches the app with `-init-only` to flush them. Other desktop backends upload out of process and need no relaunch.
 - Plugin settings can be overridden per run: `-ini:Engine:[/Script/Sentry.SentrySettings]:<SettingName>=<Value>`.
 - Without a test switch, the game starts the normal demo UI.
 
