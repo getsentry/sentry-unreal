@@ -5,7 +5,7 @@ description: Build the SentryPlayground sample project for a target platform
 
 Build the SentryPlayground sample project.
 
-1. Check the `UNREAL_ENGINE_ROOT` environment variable (use PowerShell `.NET` method on Windows: `[System.Environment]::GetEnvironmentVariable('UNREAL_ENGINE_ROOT')`). If unset or the path doesn't exist, ask the user for the engine path.
+1. Check that `UNREAL_ENGINE_ROOT` is set (`[ -n "$UNREAL_ENGINE_ROOT" ]`, never print the value) and the path exists. Otherwise ask the user for the engine path.
 
 2. Choose the build mode from conversation context:
 

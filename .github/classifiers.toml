@@ -70,5 +70,5 @@ paths = ["sample/**"]
 kind = "samples"
 
 [[kind]]
-paths = [".clang-format", "agents.toml", "CLAUDE.md"]
+paths = [".clang-format", "agents.toml", "CLAUDE.md", "AGENTS.md", "docs/agent-guides/**"]
 kind = "dev-tooling"

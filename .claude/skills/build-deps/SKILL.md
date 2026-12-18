@@ -22,7 +22,7 @@ Determine which dependencies to build from conversation context:
 
 ### 2. Verify source paths
 
-For each selected dependency, check that its env var is set (verify non-empty only, never print values; on Windows use `[System.Environment]::GetEnvironmentVariable('VAR_NAME')`) or that an explicit path parameter was provided. If missing, ask the user for the repository path and pass it via the corresponding path parameter.
+For each selected dependency, check that its env var is set (verify non-empty only with `[ -n "$VAR" ]`, never print values) or that an explicit path parameter was provided. If missing, ask the user for the repository path and pass it via the corresponding path parameter.
 
 ### 3. Run the build
 
