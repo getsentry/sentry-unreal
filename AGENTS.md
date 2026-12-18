@@ -14,7 +14,6 @@ Read only the guide relevant to the task. Do not read all guides at startup.
 | Native SDKs | Wrapping `sentry-native`, `sentry-cocoa` or `sentry-java` APIs | `docs/agent-guides/native-sdks.md` |
 | Testing | Unit tests, `sample/` integration tests, `integration-test/` | `docs/agent-guides/testing.md` |
 | Consoles | PS5, Xbox, WinGDK, Switch, private extension repos | `docs/agent-guides/consoles.md` |
-| Unreal Engine internals | How the engine implements a feature | `docs/agent-guides/unreal-engine-source.md` |
 
 ## Crash Reporter
 
@@ -35,6 +34,8 @@ pwsh ./scripts/init-win.ps1      # Windows
 ```
 
 To build platform SDKs and other dependencies locally (optional - useful when testing unreleased changes), use the `/build-deps` skill.
+
+The `UNREAL_ENGINE_ROOT` environment variable points to the local Unreal Engine installation (source tree if available). Use it to build and to research engine behavior; if it is not set, ask the user for the path before falling back to online documentation.
 
 Supported Unreal Engine versions are listed in `scripts/packaging/engine-versions.txt`. When using an engine built from source, the `.uproject` file will contain a GUID instead of a version number in the `EngineAssociation` field.
 
