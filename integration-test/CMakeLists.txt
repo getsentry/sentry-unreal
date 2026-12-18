@@ -7,7 +7,7 @@ include(FetchContent)
 FetchContent_Declare(
     app-runner
     GIT_REPOSITORY https://github.com/getsentry/app-runner.git
-    GIT_TAG caab8862addda1aa15ebe2c8ea664c726bc8d38a
+    GIT_TAG e66abc332069ddecd67df7706d564128ec1a1b79
 )
 
 FetchContent_MakeAvailable(app-runner)
