@@ -12,6 +12,9 @@
 - Bump Java SDK from v8.68.0 to v8.69.0 ([#1780](https://github.com/getsentry/sentry-unreal/pull/1780))
   - [changelog](https://github.com/getsentry/sentry-java/blob/main/CHANGELOG.md#8690)
   - [diff](https://github.com/getsentry/sentry-java/compare/8.68.0...8.69.0)
+- Bump Cocoa SDK from v9.37.0 to v9.37.1 ([#1782](https://github.com/getsentry/sentry-unreal/pull/1782))
+  - [changelog](https://github.com/getsentry/sentry-cocoa/blob/main/CHANGELOG.md#9371)
+  - [diff](https://github.com/getsentry/sentry-cocoa/compare/9.37.0...9.37.1)
 
 ## 1.29.0
 
