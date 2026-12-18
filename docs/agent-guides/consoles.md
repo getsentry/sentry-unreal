@@ -23,7 +23,7 @@ Local checkouts may be set via environment variables. Check them first, and only
 ```
 
 This builds extensions and integrates them into `sample/Platforms/{Platform}/`:
-- **Binaries copied** to `Plugins/Sentry/Source/ThirdParty/`
+- **Binaries copied** to `Plugins/Sentry/Source/ThirdParty/` (replaced on every run; after changing a console native dependency, rebuild and re-run the init script)
 - **Sources symlinked** for live editing (changes go directly to extension repo)
 - **Config symlinked** (`{Platform}Engine.ini`)
 
@@ -33,9 +33,20 @@ Console SDK, environment and Unreal Engine setup requirements are in each extens
 
 ```
 sentry-{platform}/unreal/
-├── Sentry/Source/Sentry/Private/   # Platform implementation ({Platform}SentrySubsystem.cpp)
-└── sample-config/                  # Platform-specific sample project settings
+├── <SourceDir>/Source/Sentry/Private/   # Platform implementation ({Platform}SentrySubsystem.cpp)
+└── sample-config/                       # Platform-specific sample project settings
 ```
+
+| Platform | `<SourceDir>` |
+|----------|---------------|
+| PS5      | `Sentry`      |
+| XSX      | `Sentry_XSX`  |
+| XB1      | `Sentry_XB1`  |
+| WinGDK   | `Sentry_WinGDK` |
+| Switch   | `Sentry_Switch` |
+| Switch2  | `Sentry_Switch2` |
+
+The mapping is defined in `scripts/init-console-ext.ps1`.
 
 ## Adding console-specific features
 

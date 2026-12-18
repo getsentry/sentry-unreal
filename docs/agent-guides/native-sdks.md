@@ -5,18 +5,20 @@
 When implementing features that wrap native SDK functionality, check APIs in the following order (proceed to next source only if previous is unavailable or lacks context):
 
 1. **ThirdParty headers** - pre-built SDK headers and libraries:
-    - `plugin-dev/Source/ThirdParty/Win64/` - sentry-native (C headers + .lib), subdirs: `Crashpad/`, `Native/`
+    - `plugin-dev/Source/ThirdParty/Win64/` - sentry-native (C headers + .lib), subdirs: `Crashpad/`, `Native/`; header at `<Backend>/include/sentry.h`
     - `plugin-dev/Source/ThirdParty/WinArm64/` - same as Win64 for ARM64
     - `plugin-dev/Source/ThirdParty/Linux/` - sentry-native (C headers + .a), subdirs: `Crashpad/`, `Native/`
     - `plugin-dev/Source/ThirdParty/LinuxArm64/` - same as Linux for ARM64
     - `plugin-dev/Source/ThirdParty/Mac/` - subdirs: `Cocoa/` (Objective-C headers + .dylib), `Native/` (C headers + .a)
-    - `plugin-dev/Source/ThirdParty/IOS/` - sentry-cocoa (Objective-C framework)
-    - `plugin-dev/Source/ThirdParty/Android/` - sentry-java (.aar/.jar)
+    - `plugin-dev/Source/ThirdParty/IOS/` - sentry-cocoa (`SentryObjC.xcframework`)
+    - `plugin-dev/Source/ThirdParty/Android/` - sentry-java (.aar/.jar). These are compiled artifacts; read the Java/Kotlin API in `modules/sentry-java` instead.
 
 2. **Repo submodules** - full SDK sources in `modules/`:
     - `modules/sentry-native` - sentry-native submodule
     - `modules/sentry-cocoa` - sentry-cocoa submodule
     - `modules/sentry-java` - sentry-java submodule
+
+    If a submodule is empty, run `git submodule update --init modules/<sdk>`. The pinned submodule revision is the version the plugin builds against; prefer it over newer upstream code.
 
 3. **Local source** - Check env vars specifying local repository path; if not set, prompt user; if not provided, proceed to next source:
     - `SENTRY_NATIVE_PATH` - sentry-native repository
@@ -27,3 +29,11 @@ When implementing features that wrap native SDK functionality, check APIs in the
     - [sentry-native](https://github.com/getsentry/sentry-native)
     - [sentry-cocoa](https://github.com/getsentry/sentry-cocoa)
     - [sentry-java](https://github.com/getsentry/sentry-java)
+
+## Where Wrappers Live
+
+- sentry-native: `plugin-dev/Source/Sentry/Private/GenericPlatform/` (shared), with overrides in `Microsoft/`, `Windows/`, `Linux/` and `Mac/`
+- sentry-cocoa: `plugin-dev/Source/Sentry/Private/Apple/` (Objective-C++), with overrides in `Mac/` and `IOS/`
+- sentry-java: `plugin-dev/Source/Sentry/Private/Android/` via JNI (`Jni/`, `Infrastructure/AndroidSentryJavaClasses.cpp`)
+
+The Null stub and the Android `-keep` rule requirements in `AGENTS.md` apply to every new wrapper.

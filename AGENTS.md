@@ -10,7 +10,7 @@ Read only the guide relevant to the task. Do not read all guides at startup.
 
 | Area | Paths or task | Guide |
 | --- | --- | --- |
-| Plugin architecture | `plugin-dev/Source/Sentry/Private/` platform layout, crash backends, `Sentry.Build.cs` | `docs/agent-guides/architecture.md` |
+| Plugin architecture | `plugin-dev/Source/Sentry/Private/` platform layout, compile-time platform selection, crash backends | `docs/agent-guides/architecture.md` |
 | Native SDKs | Wrapping `sentry-native`, `sentry-cocoa` or `sentry-java` APIs | `docs/agent-guides/native-sdks.md` |
 | Testing | Unit tests, `sample/` integration tests, `integration-test/` | `docs/agent-guides/testing.md` |
 | Consoles | PS5, Xbox, WinGDK, Switch, private extension repos | `docs/agent-guides/consoles.md` |

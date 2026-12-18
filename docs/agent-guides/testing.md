@@ -25,6 +25,7 @@ REPO=$(git rev-parse --show-toplevel)
 - The run can take several minutes.
 - The exit code is not a reliable pass/fail signal. Read `sample/Saved/Automation/index.json` (`succeeded` / `failed` counts and per-test entries).
 - If the report is missing or the run crashed, check `sample/Saved/Logs/`.
+- Desktop CI runs the unit tests against the packaged build (`SentryPlayground -ExecCmds="Automation RunTests Sentry;Quit"`), not the editor; see `.github/workflows/test-<platform>.yml`. A failure that only shows up in CI may depend on that difference.
 
 ## Integration Tests
 
@@ -39,8 +40,8 @@ SentryPlayground.exe -nullrhi -unattended -log -crash-capture
 ```
 
 - Dispatch: `CheckForPendingIntegrationTest` in `sample/Source/SentryPlayground/SentryPlaygroundGameInstance.cpp` maps switches to test factories.
-- Implementations: `sample/Source/SentryPlayground/IntegrationTests/`, one class per test, each extending `FSentryBaseIntegrationTest`.
-- Result contract: after the test, the game prints one line to stdout, `TEST_RESULT: {"test":"<name>","success":<true|false>,"message":"<text>"}`. The harness parses this line.
+- Implementations: `sample/Source/SentryPlayground/IntegrationTests/`, one class per test implementation (several crash switches share `FSentryCrashTest`), each extending `FSentryBaseIntegrationTest`.
+- Result contract: non-crash tests call `CompleteWithResult()`, which prints one line to stdout, `TEST_RESULT: {"test":"<name>","success":<true|false>,"message":"<text>"}`. Crash tests print `EVENT_CAPTURED: <event id>` and then crash on purpose; the harness uses the ID to find the crash event in Sentry.
 - Plugin settings can be overridden per run: `-ini:Engine:[/Script/Sentry.SentrySettings]:<SettingName>=<Value>`.
 - Without a test switch, the game starts the normal demo UI.
 
@@ -53,7 +54,7 @@ Requires PowerShell 7+, CMake 3.20+ and Pester 5+.
     - `SENTRY_UNREAL_TEST_DSN` - test project DSN
     - `SENTRY_AUTH_TOKEN` - Sentry API token, used to fetch captured events
     - `SENTRY_UNREAL_TEST_APP_PATH` - packaged build (`.exe`, Linux `.sh`, macOS executable inside the `.app`, `.apk` or `.ipa`)
-    - Android and iOS via SauceLabs also need `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY`, `SAUCE_REGION` and `SAUCE_DEVICE_NAME`. Android uses `adb` by default.
+    - Android and iOS via SauceLabs also need `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY`, `SAUCE_REGION`, `SAUCE_DEVICE_NAME` and `SAUCE_SESSION_NAME`; SauceLabs runs are skipped unless all five are set. Android uses `adb` if a device is connected.
 3. Run from `integration-test/`: `Invoke-Pester Integration.<Desktop|Android|iOS>.Tests.ps1`.
 
 Outputs (app stdout/stderr logs, logcat, result JSON, and events fetched from Sentry) go to `integration-test/output/`. CI runs these tests in `.github/workflows/test-<platform>.yml`.

@@ -37,7 +37,7 @@ The desktop test script (`Integration.Desktop.Tests.ps1`) auto-detects the host 
   - `SAUCE_ACCESS_KEY` - SauceLabs access key
   - `SAUCE_REGION` - SauceLabs region (e.g., `us-west-1`, `eu-central-1`)
   - `SAUCE_DEVICE_NAME` - Device name available in the specified region (must match region datacenter suffix)
-  - `SAUCE_SESSION_NAME` - Session name for SauceLabs dashboard (optional, defaults to "App Runner Android Test")
+  - `SAUCE_SESSION_NAME` - Session name for SauceLabs dashboard (required; SauceLabs runs are skipped without it)
 
 ### iOS-Specific Requirements
 
@@ -135,7 +135,7 @@ $env:SAUCE_USERNAME = "your-saucelabs-username"
 $env:SAUCE_ACCESS_KEY = "your-saucelabs-access-key"
 $env:SAUCE_REGION = "us-west-1"
 $env:SAUCE_DEVICE_NAME = "Samsung_Galaxy_S23_15_real_sjc1"
-$env:SAUCE_SESSION_NAME = "My Custom Test Session"  # Optional, defaults to "App Runner Android Test"
+$env:SAUCE_SESSION_NAME = "My Custom Test Session"
 
 # Run tests (uses ADB by default)
 cd integration-test

@@ -43,7 +43,7 @@ Resolve `SENTRY_UNREAL_TEST_APP_PATH` in this order:
 Check that required env vars are set with `[ -n "$VAR" ]`. Verify non-empty only, never print values.
 
 - **Always:** `SENTRY_UNREAL_TEST_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_UNREAL_TEST_APP_PATH`
-- **Android and iOS via SauceLabs:** `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY`, `SAUCE_REGION`, `SAUCE_DEVICE_NAME`. The device must exist in the region, and its datacenter suffix must match it (`us-west-1` requires `_sjc1`, `eu-central-1` requires `_fra1`).
+- **Android and iOS via SauceLabs:** `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY`, `SAUCE_REGION`, `SAUCE_DEVICE_NAME`, `SAUCE_SESSION_NAME` (SauceLabs runs are skipped unless all five are set). The device must exist in the region, and its datacenter suffix must match it (`us-west-1` requires `_sjc1`, `eu-central-1` requires `_fra1`).
 - **Android via ADB (default):** a device or emulator visible via `adb devices`
 
 If any required variable is missing, list which ones are missing and ask the user to set them before proceeding.
