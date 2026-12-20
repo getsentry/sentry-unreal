@@ -5,23 +5,42 @@ description: Packages the Sentry Unreal plugin for release and checks the file s
 
 # Package the plugin
 
-Start with a [fully initialized checkout](../../../CONTRIBUTING.md#first-setup). Run from the repo root. Package all engine versions, then compare the archives with the [snapshot](../../../scripts/packaging/package.snapshot) only if packaging succeeded.
+## 1. Build release packages
+
+Run from the repository root without `-EngineVersion` to build all packages. Stop if packaging fails.
 
 ```powershell
 pwsh ./scripts/packaging/pack.ps1
-if ($LASTEXITCODE -eq 0) { pwsh ./scripts/packaging/test-contents.ps1 }
 ```
 
-- Exit 0 from the comparison means the contents match.
-- Exit 3 shows the first mismatch. Review every entry against the intended changes. **Do not accept unexplained differences.**
-- For unexpected entries or other failures, [diagnose the mismatch](reference.md) before proceeding.
+## 2. Compare package contents
 
-If the snapshot needs updating and every difference is expected, accept the changes and rerun the comparison.
+```powershell
+pwsh ./scripts/packaging/test-contents.ps1
+```
+
+If the comparison passes, no update is needed. Exit code 3 indicates a [snapshot](../../../scripts/packaging/package.snapshot) mismatch and prints the differences for the first mismatching archive. Investigate any other failure before proceeding.
+
+## 3. Review differences
+
+`<=` marks a path added to the archive and `=>` marks a missing path. Match each entry to an intended file change. **Do not accept unexplained differences.**
+
+- Check [pack.ps1](../../../scripts/packaging/pack.ps1) for copy rules and exclusions. Missing downloads or local dependency builds can change paths under `Source/ThirdParty/`.
+- Preserve intentional local builds. If they prevent a clean comparison, edit only the intended snapshot entries by hand and skip `accept`. After correcting any packaging inputs, repack and compare again.
+
+## 4. Update and verify the snapshot
+
+Run the following command only if every reported difference is expected and the task calls for a snapshot update. [The script](../../../scripts/packaging/test-contents.ps1) overwrites the snapshot for each archive, so `accept` can succeed even when the packages disagree.
 
 ```powershell
 pwsh ./scripts/packaging/test-contents.ps1 accept
+```
+
+After either a manual edit or `accept`, verify that only intended paths changed and rerun the comparison without `accept`.
+
+```powershell
 git diff -- scripts/packaging/package.snapshot
 pwsh ./scripts/packaging/test-contents.ps1
 ```
 
-Verify that only intended paths changed and that the final comparison passes for every engine package. Report any remaining mismatch.
+Report any unexpected changes or remaining mismatches. Only a passing final comparison verifies all engine packages.
