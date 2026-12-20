@@ -5,14 +5,44 @@ description: Rebuilds SDK dependencies or the Sentry Crash Reporter from local c
 
 # Build local dependencies
 
-Select only the requested components. Use `-Native`, `-Cocoa`, `-Java` or `-CrashReporter`, or `-All` for everything supported on the host.
+## 1. Select dependencies
 
-Verify that each selected checkout exists. Explicit paths override the [SDK checkout variables](../../../docs/agent-guides/plugin-implementation.md#local-sdk-checkouts). For custom paths, reporter builds or host limitations, see [component options](reference.md). Ask for missing paths before building. The script can warn and skip a component without failing.
+The script replaces the plugin's prebuilt binaries. Select only the requested components. Combine flags as needed or use `-All` for every dependency supported on the host.
 
-Run [build-deps.ps1](../../../scripts/build-deps.ps1) from the repo root with the selected flags. This example refreshes sentry-native from its configured checkout.
+| Dependency | Flag | Path argument | Environment variable | Build output |
+| --- | --- | --- | --- | --- |
+| sentry-native | `-Native` | `-NativePath` | `SENTRY_NATIVE_PATH` | Crashpad and Native on Windows and Linux, Native only on macOS |
+| sentry-cocoa | `-Cocoa` | `-CocoaPath` | `SENTRY_COCOA_PATH` | iOS and macOS artifacts, built on macOS only |
+| sentry-java | `-Java` | `-JavaPath` | `SENTRY_JAVA_PATH` | Android AARs and JAR from Gradle plus the matching sentry-native NDK release |
+| Sentry Crash Reporter | `-CrashReporter` | `-CrashReporterPath` | `SENTRY_CRASH_REPORTER_PATH` | .NET desktop app for the host platform |
+
+## 2. Verify source paths
+
+For each dependency, use the explicit path argument if supplied. Otherwise, use the corresponding environment variable. Verify that the checkout exists without printing environment values. If a path is missing or invalid, ask for the checkout path and pass it explicitly.
+
+## 3. Run the build
+
+Run [build-deps.ps1](../../../scripts/build-deps.ps1) from the repo root. Choose one invocation and replace any placeholder with the absolute checkout path.
 
 ```powershell
-pwsh ./scripts/build-deps.ps1 -Native
+# All supported dependencies
+pwsh ./scripts/build-deps.ps1 -All
+
+# Selected dependencies on macOS
+pwsh ./scripts/build-deps.ps1 -Cocoa -Java
+
+# Explicit checkout
+pwsh ./scripts/build-deps.ps1 -Native -NativePath "<path-to-sentry-native>"
 ```
 
-Check the build output for skipped components and verify the requested artifacts under `plugin-dev/Source/ThirdParty/`. After a successful rebuild, clear only the generated `plugin-dev/Binaries/` and `plugin-dev/Intermediate/` directories to prevent stale linking. [Recompile the sample](../ue-build/SKILL.md) before testing against the new binaries.
+Builds can exceed the default command timeout. Increase it or monitor the build until it finishes.
+
+## 4. Verify outputs and clean stale artifacts
+
+Check the log for skipped dependencies and confirm that each requested component was refreshed under `plugin-dev/Source/ThirdParty/`. If no path is supplied, the script can warn and skip a component without failing.
+
+After a successful rebuild, remove only the generated `plugin-dev/Binaries/` and `plugin-dev/Intermediate/` directories. UnrealBuildTool can miss changes to ThirdParty binaries and link stale code.
+
+## 5. Rebuild the sample
+
+Suggest the [ue-build skill](../ue-build/SKILL.md) to recompile SentryPlayground against the new binaries before testing.

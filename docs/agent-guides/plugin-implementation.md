@@ -31,7 +31,7 @@ Use the first source that answers the question for the version being built.
 
 1. Inspect the [ThirdParty headers](#thirdparty-headers) used by the build. For locally rebuilt binaries, consult the checkout that produced them.
 2. Check `modules/<sdk>` for implementation details. If empty, run `git submodule update --init modules/<sdk>` from the repo root. The gitlink pins the expected revision. Downloaded CI artifacts may come from an earlier successful run.
-3. Check the [local SDK checkouts](#local-sdk-checkouts). Ask for a missing path if needed and verify the revision before relying on a local API.
+3. Locate the local checkout using the [SDK checkout variables](../../.agents/skills/build-deps/SKILL.md#1-select-dependencies). Ask for a missing path if needed and verify the revision before relying on a local API.
 4. As a last resort, get the upstream URL from [.gitmodules](../../.gitmodules) and inspect the revision shown by `git ls-tree HEAD modules/<sdk>`.
 
 ### ThirdParty headers
@@ -44,14 +44,6 @@ Paths are relative to `plugin-dev/Source/ThirdParty/`. [Sentry.Build.cs](../../p
 | `Mac/` | `Cocoa/include/` or `Native/include/sentry.h` |
 | `IOS/` | `SentryObjC.xcframework` for UE 5.5+, `SentryObjC.embeddedframework.zip` on older engines |
 | `Android/` | Only compiled AAR and JAR files. Read the Java/Kotlin source in `modules/sentry-java` |
-
-### Local SDK checkouts
-
-| SDK | Checkout variable |
-| --- | --- |
-| `sentry-native` | `SENTRY_NATIVE_PATH` |
-| `sentry-cocoa` | `SENTRY_COCOA_PATH` |
-| `sentry-java` | `SENTRY_JAVA_PATH` |
 
 ## Crash handler backends
 
