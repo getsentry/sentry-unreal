@@ -1,35 +1,64 @@
 ---
 name: ue-build
-description: Compiles SentryPlayground or cooks and packages a runnable game. Use for compile checks, editor builds for unit tests, and sample builds for integration tests.
+description: Compiles or packages the SentryPlayground sample game. Use for Unreal compile checks, editor builds for unit tests, or runnable builds for integration tests.
 ---
 
 # Build SentryPlayground
 
-For a fresh checkout, follow [first setup](../../../CONTRIBUTING.md#first-setup). Confirm the [engine path](../../../AGENTS.md#common-instructions) before running the host tools.
+## 1. Check prerequisites
 
-Choose the build from the request. Default to a host editor compile check. Use a game target for a specific game platform or configuration, and [BuildCookRun](reference.md#package-a-game) when a runnable archive is needed.
+Verify that `UNREAL_ENGINE_ROOT` points to the local engine installation. If it is unset or invalid, ask for the engine path. For a fresh checkout, follow [first setup](../../../CONTRIBUTING.md#first-setup) to link the plugin into the sample and download dependencies.
 
-Run this setup in PowerShell 7 from the repo root. Keep the host tools even when targeting another platform.
+## 2. Resolve host tools
+
+Run from the repository root in PowerShell 7. Keep the setup and the selected build command in the same session.
 
 ```powershell
 $repo = git rev-parse --show-toplevel
 $project = "$repo/sample/SentryPlayground.uproject"
 $batch = "$env:UNREAL_ENGINE_ROOT/Engine/Build/BatchFiles"
-$platform = if ($IsWindows) { 'Win64' } elseif ($IsMacOS) { 'Mac' } else { 'Linux' }
-$build = if ($IsWindows) { "$batch/Build.bat" } else { "$batch/$platform/Build.sh" }
+$hostPlatform = if ($IsWindows) { 'Win64' } elseif ($IsMacOS) { 'Mac' } else { 'Linux' }
+$build = if ($IsWindows) { "$batch/Build.bat" } else { "$batch/$hostPlatform/Build.sh" }
+$uat = if ($IsWindows) { "$batch/RunUAT.bat" } else { "$batch/RunUAT.sh" }
+$targetPlatform = $hostPlatform
 $config = 'Development'
 ```
 
-For an editor build or unit tests, run the following command.
+For game builds, override `$targetPlatform` and `$config` only as requested. Keep the host tools unchanged. If the target is ambiguous, ask which one to build.
+
+Check [platform-specific details](reference.md) for Linux ARM64, Android, iOS, consoles or a requested crash backend.
+
+## 3. Build
+
+Run only the command for the selected mode. Increase the command timeout or monitor the build until it finishes.
+
+### Compile the editor (default)
+
+Use this for a general compile check or to prepare for editor unit tests.
 
 ```powershell
-& $build SentryPlaygroundEditor $platform Development "-project=$project" -waitmutex
+& $build SentryPlaygroundEditor $hostPlatform Development "-project=$project" -waitmutex
 ```
 
-For a game compile check, set the [target and configuration](reference.md#game-targets) first.
+### Compile the game
+
+Use this to check a specific game target, such as Android or Windows Shipping, without packaging it.
 
 ```powershell
-& $build SentryPlayground $platform $config "-project=$project" -waitmutex
+& $build SentryPlayground $targetPlatform $config "-project=$project" -waitmutex
 ```
 
-Allow time for the build to finish. Report the target, configuration and result. On failure, inspect the log path printed by the failing tool and report the first actionable error.
+### Package the game
+
+Use this for a runnable game. Integration tests require a `Development` package.
+
+```powershell
+& $uat BuildCookRun "-project=$project" "-archivedirectory=$repo/sample/dist" `
+    "-platform=$targetPlatform" "-clientconfig=$config" -build -cook -stage -package -archive -nop4
+```
+
+## 4. Verify the result
+
+Check the exit code and report the target, configuration and result. On failure, inspect the log path printed by the failing tool and report the first actionable error.
+
+For packaged builds, verify that this run produced the requested artifact under `sample/dist/` and report its path.

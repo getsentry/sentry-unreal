@@ -1,24 +1,21 @@
-# Game builds
+# Platform-specific build details
 
-## Game targets
+## Linux ARM64
 
-After setting up the host tools, set `$platform` to the requested Unreal target. Keep `$config` at `Development` for integration tests. Use `Shipping` only when requested.
+Set `$targetPlatform` to `LinuxAArch64` for UE 4.27 or `LinuxArm64` for UE5.
 
-| Target | Platform |
-| --- | --- |
-| Windows, macOS, Linux | `Win64`, `Mac`, `Linux` |
-| Linux ARM64 | `LinuxAArch64` on UE 4.27, `LinuxArm64` on UE5 |
-| Android, iOS | `Android`, `IOS` |
-| Consoles | Select the [extension target](../../../docs/agent-guides/consoles.md#extension-paths) and complete [setup](../../../docs/agent-guides/consoles.md#setup) before building. |
+## Android
 
-## Package a game
+Set `$targetPlatform` to `Android`. Add `-distribution` to BuildCookRun for Shipping builds or when reproducing an Android CI build, including `Development`.
 
-Use the [game target](#game-targets) in the same PowerShell session as the host setup. Add `-distribution` to BuildCookRun for Android Shipping or to reproduce the [Android CI build](../../../.github/workflows/build-android.yml).
+## iOS
 
-```powershell
-$uat = if ($IsWindows) { "$batch/RunUAT.bat" } else { "$batch/RunUAT.sh" }
-& $uat BuildCookRun "-project=$project" "-archivedirectory=$repo/sample/dist" `
-    "-platform=$platform" "-clientconfig=$config" -build -cook -stage -package -archive -nop4
-```
+Set `$targetPlatform` to `IOS`. On macOS, BuildCookRun can archive an `.app`. If an IPA is required, verify the signature and `embedded.mobileprovision`, then create a ZIP with `Payload/SentryPlayground.app` at its root and give it the `.ipa` extension.
 
-Check the newly archived files in `sample/dist/` and report the artifact for the requested architecture and backend. A Mac host can archive an iOS `.app`. To make an installable IPA, verify signing and `embedded.mobileprovision`, then zip `Payload/SentryPlayground.app` as in the [Package and verify IPA step](../../../.github/workflows/build-ios.yml).
+## Consoles
+
+Choose `$targetPlatform` from the [extension targets](../../../docs/agent-guides/consoles.md#extension-paths) and complete the [extension setup](../../../docs/agent-guides/consoles.md#setup) before building.
+
+## Desktop crash backends
+
+If the request specifies a [crash backend](../../../docs/agent-guides/plugin-implementation.md#crash-handler-backends), verify `UseNativeBackend` in [DefaultEngine.ini](../../../sample/Config/DefaultEngine.ini) before building.
