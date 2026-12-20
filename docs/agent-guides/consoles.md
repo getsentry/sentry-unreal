@@ -1,54 +1,35 @@
 # Consoles
 
-Console support (PlayStation, Xbox/WinGDK, Switch) is provided via private plugin extensions stored in separate repositories:
-
-- [sentry-playstation](https://github.com/getsentry/sentry-playstation) → PS5
-- [sentry-xbox](https://github.com/getsentry/sentry-xbox) → XSX, XB1, WinGDK
-- [sentry-switch](https://github.com/getsentry/sentry-switch) → Switch, Switch2
-
 ## Extension paths
 
-Local checkouts may be set via environment variables. Check them first, and only ask for a path if they aren't set or are invalid.
+Use the private extension checkout for the target. Check the corresponding variable and ask for a path only if it is missing or invalid. Read the extension's `unreal/CONTRIBUTING.md` for SDK and engine prerequisites.
 
-- `SENTRY_PLAYSTATION_PATH`
-- `SENTRY_XBOX_PATH`
-- `SENTRY_SWITCH_PATH`
+| Targets | Extension | Checkout variable |
+| --- | --- | --- |
+| PS5 | [sentry-playstation](https://github.com/getsentry/sentry-playstation) | `SENTRY_PLAYSTATION_PATH` |
+| XSX, XB1, WinGDK | [sentry-xbox](https://github.com/getsentry/sentry-xbox) | `SENTRY_XBOX_PATH` |
+| Switch, Switch2 | [sentry-switch](https://github.com/getsentry/sentry-switch) | `SENTRY_SWITCH_PATH` |
+
+Look up the target's `SourceDir` in `$platformConfig` in [init-console-ext.ps1](../../scripts/init-console-ext.ps1) to find `unreal/<SourceDir>/Source/Sentry/Private/`. For changes to shared behavior, check [platform dispatch](plugin-implementation.md#platform-dispatch).
 
 ## Setup
 
-```pwsh
-./scripts/init-consoles.ps1 -All                                                  # All platforms (uses env vars)
-./scripts/init-consoles.ps1 -PS5 -XSX                                             # Specific platforms: -Switch -Switch2 -PS5 -XSX -XB1 -WinGDK
-./scripts/init-console-ext.ps1 -Platform Switch -ExtensionPath <path-to-extension> # One platform, no env vars needed
+From the repo root, choose one invocation.
+
+```powershell
+# Use configured checkouts for selected targets
+./scripts/init-consoles.ps1 -PS5 -XSX
+
+# Set up every target (requires all checkouts)
+./scripts/init-consoles.ps1 -All
+
+# Supply a single checkout explicitly
+./scripts/init-console-ext.ps1 -Platform Switch -ExtensionPath "path/to/extension"
 ```
 
-This builds extensions and integrates them into `sample/Platforms/{Platform}/`:
-- **Binaries copied** to `Plugins/Sentry/Source/ThirdParty/` (replaced on every run; after changing a console native dependency, rebuild and re-run the init script)
-- **Sources symlinked** for live editing (changes go directly to extension repo)
-- **Config symlinked** (`{Platform}Engine.ini`, when the extension provides one)
+The script builds the extension and integrates it under `sample/Platforms/<Platform>/`.
 
-Console SDK, environment and Unreal Engine setup requirements are in each extension repo's `unreal/CONTRIBUTING.md`.
+- It replaces the copied binaries and headers in `Plugins/Sentry/Source/ThirdParty/<Platform>/`. Rerun setup after changing a native dependency.
+- It links plugin sources, the descriptor, build rules and optional `<Platform>Engine.ini` for live editing. Edits through these links belong to the extension checkout.
 
-## Extension structure
-
-```
-sentry-{platform}/unreal/
-├── <SourceDir>/Source/Sentry/Private/   # Platform implementation ({Platform}SentrySubsystem.cpp)
-└── sample-config/                       # Platform-specific sample project settings
-```
-
-| Platform | `<SourceDir>` |
-|----------|---------------|
-| PS5      | `Sentry`      |
-| XSX      | `Sentry_XSX`  |
-| XB1      | `Sentry_XB1`  |
-| WinGDK   | `Sentry_WinGDK` |
-| Switch   | `Sentry_Switch` |
-| Switch2  | `Sentry_Switch2` |
-
-The mapping is defined in `scripts/init-console-ext.ps1`.
-
-## Adding console-specific features
-
-- Edit the symlinked sources; changes land in the extension repo. Follow the same patterns as the main plugin (`{Platform}SentryXxx.cpp`).
-- Do not run clang-format in extension repos: their root `.clang-format` uses WebKit style, which mangles the UE-style sources under `unreal/`. Format by hand in UE style.
+Format Unreal sources by hand in UE style. Do not run clang-format in extension repos because their root configuration uses WebKit style.

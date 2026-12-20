@@ -8,7 +8,8 @@ For big feature it's advised to raise an issue to discuss it first.
 ### Prerequisites
 
 - Unreal Engine 4.27 or newer
-- [GitHub CLI](https://cli.github.com/)
+- [GitHub CLI](https://cli.github.com/) authenticated for downloading CI artifacts
+- PowerShell 7+ for the `.ps1` examples on all platforms
 
 ### First Setup
 
@@ -26,7 +27,7 @@ cd sentry-unreal
 ./scripts/init-win.ps1
 ```
 
-This script links the checked out version of the plugin (the [plugin-dev](./plugin-dev/) directory) to the playground project (the [sample](./sample/) directory) and downloads the latest pre-built SDK dependencies from CI using GitHub CLI.
+This script links the checked out version of the plugin (the [plugin-dev](./plugin-dev/) directory) to the playground project (the [sample](./sample/) directory) and downloads pre-built SDK dependencies from a successful CI run on the current branch or, if none is found, on `main`. It also downloads the pinned Sentry CLI and crash reporter.
 
 > [!TIP]
 > When working with a `sentry-unreal` fork, run `gh repo set-default` to select the default remote repository used for GitHub API queries (required for pulling plugin dependencies from CI). If you don't plan to configure the CI pipeline for your fork, it's recommended to set `getsentry/sentry-unreal` as the default remote.
@@ -38,19 +39,22 @@ After that, you can generate project files for SentryPlayground.uproject to open
 By default, the initialization scripts download pre-built SDK dependencies from CI. If you need to build platform dependencies locally (e.g., for development or debugging) you can use the `build-deps.ps1` script.
 
 The plugin uses the following platform-specific SDKs:
-- **[sentry-native](https://github.com/getsentry/sentry-native.git)** - Windows support (requires Windows)
+- **[sentry-native](https://github.com/getsentry/sentry-native.git)** - Windows, Linux and macOS support (built for the host platform)
 - **[sentry-cocoa](https://github.com/getsentry/sentry-cocoa.git)** - Mac and iOS support (requires macOS)
 - **[sentry-java](https://github.com/getsentry/sentry-java.git)** - Android support (any platform)
 
-To build dependencies locally, first obtain the SDK source code, configure environment variables (optional) and run the build script:
+The build script also supports the optional [Sentry Crash Reporter](https://github.com/getsentry/sentry-desktop-crash-reporter) via `-CrashReporter`.
+
+Clone the dependencies you want to build. Replace each placeholder with the absolute path to its local checkout. You can set environment variables or pass the paths directly to the script.
 
 ```pwsh
-# One-time: Set environment variables
-$env:SENTRY_NATIVE_PATH = "D:\projects\sentry-native"
-$env:SENTRY_COCOA_PATH = "D:\projects\sentry-cocoa"
-$env:SENTRY_JAVA_PATH = "D:\projects\sentry-java"
+# Set environment variables for this PowerShell session
+$env:SENTRY_NATIVE_PATH = "<path-to-sentry-native>"
+$env:SENTRY_COCOA_PATH = "<path-to-sentry-cocoa>"  # macOS only
+$env:SENTRY_JAVA_PATH = "<path-to-sentry-java>"
+$env:SENTRY_CRASH_REPORTER_PATH = "<path-to-sentry-desktop-crash-reporter>"
 
-# Option 1: Build all SDKs for current platform (uses environment variables)
+# Option 1: Build all dependencies for the current platform (uses environment variables)
 ./scripts/build-deps.ps1 -All
 
 # Option 2: Build specific SDKs
@@ -58,30 +62,33 @@ $env:SENTRY_JAVA_PATH = "D:\projects\sentry-java"
 ./scripts/build-deps.ps1 -Cocoa
 
 # Option 3: Build with custom paths (without setting environment variables)
-./scripts/build-deps.ps1 -Native -NativePath "D:\projects\sentry-native"
-./scripts/build-deps.ps1 -All -CocoaPath "D:\custom\sentry-cocoa"
+./scripts/build-deps.ps1 -Native -NativePath "<path-to-sentry-native>"
+./scripts/build-deps.ps1 -Cocoa -CocoaPath "<path-to-sentry-cocoa>"
 ```
 
 The script pre-builds the SDK binaries and copies them to `plugin-dev/Source/ThirdParty` directory, replacing any existing binaries.
 
 > [!NOTE]
-> - **Windows**: `-All` builds Native + Java (Cocoa requires macOS)
-> - **macOS**: `-All` builds Cocoa + Java (Native requires Windows)
+> On Windows and Linux, `-All` builds Native, Java and the crash reporter. On macOS it also builds Cocoa. Dependencies with no configured source path are skipped with a warning.
 
 ### Modifying Plugin Content
 
-All files that belong to the plugin are listed in the snapshot file:
+The [package snapshot](scripts/packaging/package.snapshot) lists the files in the packaged plugin.
 
-- `/scripts/packaging/package.snapshot`
-
-If you add, delete or move files within the `plugin-dev` directory this snapshot file must be updated to reflect the changes. To do that, run:
+If you add, delete or move files under `plugin-dev`, build the packages and check for changes to their contents.
 
 ```pwsh
-pwsh ./scripts/packaging/pack.ps1
-pwsh ./scripts/packaging/test-contents.ps1 accept`
+./scripts/packaging/pack.ps1
+./scripts/packaging/test-contents.ps1
 ```
 
-Once completed, make sure to commit the updated snapshot files to Git.
+If the comparison reports differences (exit code 3), check that they match your changes before accepting the snapshot. Missing or locally rebuilt dependencies can cause unrelated differences.
+
+```pwsh
+./scripts/packaging/test-contents.ps1 accept
+```
+
+Review and commit the updated snapshot if it changed.
 
 CI will run a separate check to compare the actual plugin package contents against the snapshot file.
 
@@ -93,13 +100,13 @@ The Sentry Unreal SDK provides [consoles support](https://docs.sentry.io/platfor
 - [Xbox](https://github.com/getsentry/sentry-xbox)
 - [Nintendo Switch](https://github.com/getsentry/sentry-switch)
 
-Once you've obtained the extension source code, run the following commands to complete the setup:
+Replace the placeholders with the absolute paths to your extension checkouts and choose one of the setup options.
 
 ```pwsh
-# One-time: Set environment variables
-$env:SENTRY_SWITCH_PATH = "D:\projects\sentry-switch"
-$env:SENTRY_PLAYSTATION_PATH = "D:\projects\sentry-playstation"
-$env:SENTRY_XBOX_PATH = "D:\projects\sentry-xbox"
+# Set environment variables for this PowerShell session
+$env:SENTRY_SWITCH_PATH = "<path-to-sentry-switch>"
+$env:SENTRY_PLAYSTATION_PATH = "<path-to-sentry-playstation>"
+$env:SENTRY_XBOX_PATH = "<path-to-sentry-xbox>"
 
 # Option 1: Setup all platforms
 ./scripts/init-consoles.ps1 -All
@@ -108,7 +115,7 @@ $env:SENTRY_XBOX_PATH = "D:\projects\sentry-xbox"
 ./scripts/init-consoles.ps1 -Switch -Switch2 -PS5 -XSX -XB1 -WinGDK
 
 # Option 3: Setup individual platform without configuring environment variables
-./scripts/init-console-ext.ps1 -Platform Switch -ExtensionPath D:\projects\sentry-switch
+./scripts/init-console-ext.ps1 -Platform Switch -ExtensionPath "<path-to-sentry-switch>"
 ```
 
 These scripts pre-build the binaries required for consoles and copy them to sample project dir accordingly. They also symlink extension source files so that changes made while working with `sentry-unreal` are automatically tracked in the corresponding extension repositories.
@@ -120,10 +127,10 @@ These scripts pre-build the binaries required for consoles and copy them to samp
 
 Sentry Unreal SDK consists of two modules:
 
-1. `SentrySDK` - it declares the plugin API and contains separate implementations for each platform that is supported.
+1. `Sentry` - it declares the plugin API and contains separate implementations for each platform that is supported.
 2. `SentryEditor` - contains editor utilities like customizations for plugin settings menu, tools allowing to re-compile or download dependencies, etc.
 
-Other Sentry libraries are provided along with the plugin source code and can be found in `Source/ThirdParty` directory.
+Other Sentry libraries are provided along with the plugin source code and can be found in the `plugin-dev/Source/ThirdParty` directory.
 
 ## Sample Project
 
@@ -138,9 +145,9 @@ Refer to sample project [README.md](sample/README.md) for more details.
 
 ## Automation Testing
 
-In order to run automation tests via Editor navigate to `Settings -> Plugins -> Testing` and enable all the plugins available there. Editor restart will be required for the changes to take effect. After that `Windows -> Test Automation` menu will appear which opens the `Session Frontend` window. Switch to `Automation` tab there and select `Sentry` within the list of existing tests. Hit `Start Tests` button to run the tests and check the result.
+The sample project already enables the testing plugins. Open the `Session Frontend` window in the editor. On the `Automation` tab, select `Sentry` and click `Start Tests`.
 
-Tests source code can be found at `plugin-dev/Source/Sentry/Private/Tests`.
+Test sources are in `plugin-dev/Source/Sentry/Private/Tests` and `plugin-dev/Source/SentryEditor/Private/Tests`.
 
 ## Documentation
 

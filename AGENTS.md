@@ -2,61 +2,43 @@
 
 ## Project Overview
 
-This project is the Sentry SDK for Unreal Engine which provides crash and error monitoring as well as performance tracking for games built with Unreal Engine. It wraps multiple Sentry SDKs for supported platforms (`sentry-native` for Windows/Linux/macOS/Xbox/WinGDK/PlayStation/Nintendo, `sentry-cocoa` for macOS/iOS, `sentry-java` for Android) into a single Unreal Engine plugin and extends them with Unreal Engine-specific functionality.
+The Sentry SDK for Unreal Engine provides crash reporting, error tracking and performance monitoring for games built with Unreal Engine. It wraps platform-specific Sentry SDKs in a single plugin and extends them with Unreal-specific functionality.
 
-## Area Guides
+## Guides and Skills
 
-Read only the guide relevant to the task. Do not read all guides at startup.
+Read only the guides relevant to the task. Do not load all guides at startup.
 
-| Area | Paths or task | Guide |
-| --- | --- | --- |
-| Plugin architecture | `plugin-dev/Source/Sentry/Private/` platform layout, compile-time platform selection, crash backends | `docs/agent-guides/architecture.md` |
-| Native SDKs | Wrapping `sentry-native`, `sentry-cocoa` or `sentry-java` APIs | `docs/agent-guides/native-sdks.md` |
-| Testing | Unit tests, `sample/` integration tests, `integration-test/` | `docs/agent-guides/testing.md` |
-| Consoles | PS5, Xbox, WinGDK, Switch, private extension repos | `docs/agent-guides/consoles.md` |
+| Guide | When to read |
+| --- | --- |
+| [Plugin implementation](docs/agent-guides/plugin-implementation.md) | Implementing or debugging plugin functionality, tracing platform-specific behavior or inspecting upstream SDKs |
+| [Testing](docs/agent-guides/testing.md) | Writing or modifying unit and integration tests |
+| [Consoles](docs/agent-guides/consoles.md) | Working with console platforms or their private extension repositories |
 
-## Crash Reporter
-
-The plugin includes an optional external crash reporter - a .NET desktop application that shows a user-facing dialog when a crash occurs, allowing players to submit feedback and review crash details (tags, context, stacktrace). Supported on Windows, Linux, and macOS (x64 and ARM64).
-
-- **Sources**: local checkout via `SENTRY_CRASH_REPORTER_PATH` env var
+For builds, packaging and test runs, read the relevant `SKILL.md` in [.agents/skills/](.agents/skills/).
 
 ## Development Guidelines
 
-### Project Setup
-
-To work with the Unreal project, it has to be properly set up (symlink plugin source code into `sample/Plugins`, download dependencies).
-
-```bash
-# Initialize (first-time setup - downloads SDK dependencies via GitHub CLI, CI provides pre-built binaries)
-pwsh ./scripts/init-win.ps1      # Windows
-./scripts/init.sh                # macOS/Linux
-```
-
-To build platform SDKs and other dependencies locally (optional - useful when testing unreleased changes), use the `/build-deps` skill.
-
-The `UNREAL_ENGINE_ROOT` environment variable points to the local Unreal Engine installation (source tree if available). Use it to build and to research engine behavior; if it is not set, ask the user for the path before falling back to online documentation.
-
-Supported Unreal Engine versions are listed in `scripts/packaging/engine-versions.txt`. When using an engine built from source, the `.uproject` file will contain a GUID instead of a version number in the `EngineAssociation` field.
-
 ### Common Instructions
 
-- Before implementing new plugin features that wrap existing native SDK functionality, examine the relevant SDK's API (`sentry-native`, `sentry-cocoa`, or `sentry-java`) to understand its usage, check platform availability, and identify interop requirements (JNI for Android, Objective-C++ for Apple). See `docs/agent-guides/native-sdks.md` for where to find SDK APIs.
+- Before exposing an upstream SDK feature through the Unreal plugin, check its API, availability and interop requirements on each target platform.
 
 - When introducing a new public API that becomes part of the common interface, ensure that a corresponding stub is added to its `Null` implementation to avoid compilation errors on unsupported platforms.
 
 - When Android C++ code starts referencing a new `sentry-java` class through JNI (a new entry in `AndroidSentryJavaClasses.cpp`, a class named in a JNI signature, or a superclass that declares a called method), add a matching `-keep` rule to `proguardAdditions` in `Sentry_Android_UPL.xml`. Minified builds strip or rename anything not listed there. Keep the rules narrow (per class, never package-wide).
 
-- Package plugin and update snapshot after adding/removing files under `plugin-dev` dir (use `/pack` skill).
+- After adding, renaming or removing files under `plugin-dev/`, follow the [`pack` skill](.agents/skills/pack/SKILL.md) to rebuild the plugin packages and check the snapshot. Accept only expected changes.
 
 - When adding or changing a `USentrySettings` property that may have platform, engine version, rebuild or experimental limitations, consider suggesting a label via metadata instead of `DisplayName` or `ToolTip` text (see `SentrySettingsLabels.h` for supported keys). Before suggesting, verify in the implementation and native backends that the limitation actually applies. Omit labels when the setting works on all supported platforms and engine versions, and don't label settings outside the current change.
+
+- Use `UNREAL_ENGINE_ROOT` for builds, editor tests and engine source research. If it is unset or the path is invalid, ask the user for the engine path.
+
+- When adding a feature or changing user-facing behavior, check whether the Unreal SDK documentation needs updating. Use `SENTRY_DOCS_PATH` to locate the docs checkout and follow the style and structure of similar pages for other SDKs.
 
 ### Code Style
 
 - Source files require copyright notice: `Copyright (c) YYYY Sentry. All Rights Reserved.` (for `YYYY` use file creation year)
 - Use file naming pattern `{Platform}SentryXxx.cpp` for platform implementations (e.g., AndroidSentrySubsystem.cpp)
 - Avoid giving a `UENUM` and a `USTRUCT`/`UCLASS` the same base name after prefix stripping (e.g., `ESentryFoo` + `FSentryFoo` both become `SentryFoo` in Python). If unavoidable, add `meta = (ScriptName = "...")` to the `UENUM` to resolve the collision.
-- Files must end with a single empty line (newline at EOF)
 
 ### Commits
 
@@ -68,27 +50,3 @@ Supported Unreal Engine versions are listed in `scripts/packaging/engine-version
 - Never commit secrets, credentials, API keys, or tokens to the repository
 - Never print or display environment variables that may contain secrets (passwords, API keys, auth tokens, DSNs)
 - When checking environment variables, only verify if they are set (non-empty, e.g. `[ -n "$VAR" ]`), don't output their values
-
-### Documentation
-
-When introducing a new SDK feature or changing existing behavior, consider whether the Unreal plugin documentation needs to be updated as part of the change.
-
-For guidance on content, structure, and writing style, look for similar documentation in sibling SDKs. Reuse existing patterns whenever possible to keep documentation consistent across SDKs.
-
-The `SENTRY_DOCS_PATH` environment variable points to a local checkout of the documentation repository where any required updates should be made.
-
-## Quick References & Tips
-
-### Useful Resources
-
-- Main SDK documentation: https://develop.sentry.dev/sdk/overview/
-- Internal contributing guide: https://docs.sentry.io/internal/contributing/
-- Unreal Engine SDK documentation: https://docs.sentry.io/platforms/unreal/
-
-### Other Related Code & Repositories
-
-- [sentry-desktop-crash-reporter](https://github.com/getsentry/sentry-desktop-crash-reporter): external crash reporter dialog for Windows/Linux/macOS
-- [toolkit](https://github.com/getsentry/toolkit) (`packages/cli`): the `sentry` CLI (replaces `sentry-cli`), used for uploading debug symbols for symbolicating stack traces gathered via the SDK
-- [sentry-android-gradle-plugin](https://github.com/getsentry/sentry-android-gradle-plugin): uploading Android debug symbols
-- [app-runner](https://github.com/getsentry/app-runner): PowerShell module used in integration tests
-- [sentry-docs](https://github.com/getsentry/sentry-docs): documentation sources for Sentry products

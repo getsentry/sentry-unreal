@@ -22,7 +22,7 @@ This sample project demonstrates the capabilities of the Sentry Unreal Engine SD
 ### Setup
 
 - Clone or download the Sentry Unreal SDK repository
-- Provide the Sentry plugin under `sample/Plugins/Sentry/` — either extract a pre-made package from the [Releases page](https://github.com/getsentry/sentry-unreal/releases), or build locally from `plugin-dev/` sources (see [CONTRIBUTING.md](../CONTRIBUTING.md))
+- Provide the Sentry plugin under `sample/Plugins/sentry/` — either extract a pre-made package from the [Releases page](https://github.com/getsentry/sentry-unreal/releases), or build locally from `plugin-dev/` sources (see [CONTRIBUTING.md](../CONTRIBUTING.md))
 - Open `SentryPlayground.uproject` in Unreal Engine
 - Configure your Sentry DSN in `Config/DefaultEngine.ini` or through the project settings menu
 - Play the `SentryDemo` level to begin testing
@@ -31,17 +31,20 @@ This sample project demonstrates the capabilities of the Sentry Unreal Engine SD
 
 Here's a breakdown of the important sample project files and folders:
 
-```pwsh
+```text
 📁 sample
 ├── 📄 SentryPlayground.uproject                    # Engine version configuration, supports UE 4.27 and newer
 ├── 📁 Source/
 │   └── 📁 SentryPlayground/
 │       ├── 📄 SentryPlaygroundGameInstance.cpp/.h       # Dispatches integration tests based on command-line switches
 │       ├── 📄 SentryPlaygroundGameModeBase.cpp/.h       # Sample game mode
-│       ├── 📁 IntegrationTests/                         # One class per integration test, sharing a common base
+│       ├── 📁 IntegrationTests/                         # Test actions sharing a common base
 │       │   ├── 📄 SentryBaseIntegrationTest.cpp/.h      # Base class (FSentryBaseIntegrationTest) with shared helpers
 │       │   ├── 📄 SentryCrashTest.cpp/.h                # Crash scenarios (null ptr, stack overflow, OOM, etc.)
 │       │   ├── 📄 SentryMessageTest.cpp/.h              # Message capture with scope customization
+│       │   ├── 📄 SentryScopedEventTest.cpp/.h          # Event capture with a local scope
+│       │   ├── 📄 SentryFeedbackTest.cpp/.h             # User feedback capture
+│       │   ├── 📄 SentryGameStateTest.cpp/.h            # Game state attachment on crash
 │       │   ├── 📄 SentryLogTest.cpp/.h                  # Structured log capture
 │       │   ├── 📄 SentryMetricTest.cpp/.h               # Counter/distribution/gauge metrics
 │       │   ├── 📄 SentryReplayTest.cpp/.h               # Session Replay envelope capture
@@ -52,6 +55,7 @@ Here's a breakdown of the important sample project files and folders:
 │       │   └── 📄 SentryInitOnlyTest.cpp/.h             # SDK init smoke test
 │       ├── 📁 Hooks/                                    # Example C++ implementations of SDK hook handlers
 │       │   ├── 📄 CppBeforeSendHandler.cpp/.h
+│       │   ├── 📄 CppBeforeSendFeedbackHandler.cpp/.h
 │       │   ├── 📄 CppBeforeBreadcrumbHandler.cpp/.h
 │       │   ├── 📄 CppBeforeLogHandler.cpp/.h
 │       │   ├── 📄 CppBeforeMetricHandler.cpp/.h
@@ -67,6 +71,7 @@ Here's a breakdown of the important sample project files and folders:
 │   │   └── 📄 W_SentryDemo.uasset                  # Demo UI widget for testing SDK features
 │   └── 📁 Misc/
 │       ├── 📄 BP_BeforeSendHandler.uasset          # Example Blueprint implementation of `beforeSend` hook handler
+│       ├── 📄 BP_BeforeSendFeedbackHandler.uasset  # Example Blueprint implementation of `beforeSendFeedback` hook handler
 │       ├── 📄 BP_BeforeBreadcrumbHandler.uasset    # Example Blueprint implementation of `beforeBreadcrumb` hook handler
 │       ├── 📄 BP_BeforeLogHandler.uasset           # Example Blueprint implementation of `beforeLog` hook handler
 │       ├── 📄 BP_BeforeMetricHandler.uasset        # Example Blueprint implementation of `beforeMetric` hook handler
@@ -84,7 +89,7 @@ To run the demo level, navigate to `Content Browser -> Content -> Maps` and open
 
 ## Unit Tests
 
-To run automation tests, several engine plugins are enabled (see `Settings -> Plugins -> Testing`). Navigate to `Windows -> Test Automation` menu and open the `Session Frontend` window. Switch to the `Automation` tab and select `Sentry` from the list of available tests. Click the `Start Tests` button to run the tests and check the results.
+To run automation tests, several engine plugins are enabled (see `Settings -> Plugins -> Testing`). Open the `Session Frontend` window in the editor. Switch to the `Automation` tab and select `Sentry` from the list of available tests. Click the `Start Tests` button to run the tests and check the results.
 
 ## Integration Tests
 
@@ -92,10 +97,10 @@ The `SentryPlaygroundGameInstance.cpp` file contains logic that parses command l
 
 ```pwsh
 # Windows - Crash capture test
-SentryPlayground.exe -nullrhi -unattended -log -crash-capture
+./SentryPlayground.exe -nullrhi -unattended -log -crash-capture
 
 # Windows - Message capture test
-SentryPlayground.exe -nullrhi -unattended -log -message-capture
+./SentryPlayground.exe -nullrhi -unattended -log -message-capture
 ```
 
 The following test switches are supported:
@@ -122,14 +127,14 @@ The following test switches are supported:
 
 The game will close after the test is completed. Otherwise, the game will launch as usual and present the sample UI.
 
-After completing a test the game emits a single line to stdout in the form `TEST_RESULT: {"test":"<name>","success":<true|false>,"message":"<text>"}`, which the CI test harness parses to determine the outcome.
+Tests that complete normally emit a log line in the form `TEST_RESULT: {"test":"<name>","success":<true|false>,"message":"<text>"}`, which the CI test harness parses to determine the outcome. Crash tests emit `EVENT_CAPTURED: <guid>` before crashing. The harness finds the event by matching that GUID to the `test.crash_id` tag.
 
 Optionally, you can override Sentry plugin settings specified in the configuration `.ini` file by passing additional input arguments in the following format:
 
 ```pwsh
-# -ini:Engine:[/Script/Sentry.SentrySettings]:<SettingName>=<Value>`
+# -ini:Engine:[/Script/Sentry.SentrySettings]:<SettingName>=<Value>
 
-SentryPlayground.exe -nullrhi -unattended -log -crash-capture -ini:Engine:[/Script/Sentry.SentrySettings]:Dsn="your-dsn-here"
+./SentryPlayground.exe -nullrhi -unattended -log -crash-capture -ini:Engine:[/Script/Sentry.SentrySettings]:Dsn="your-dsn-here"
 ```
 
 ## Example Content
@@ -137,9 +142,10 @@ SentryPlayground.exe -nullrhi -unattended -log -crash-capture -ini:Engine:[/Scri
 The sample project contains example Blueprint implementations of various hook handlers under `Content -> Misc`:
 
 - `BP_BeforeSendHandler` - Filter or modify events before they are sent
+- `BP_BeforeSendFeedbackHandler` - Customize feedback before it is sent
 - `BP_BeforeBreadcrumbHandler` - Filter or modify breadcrumbs before they are recorded
 - `BP_BeforeLogHandler` - Filter or modify structured logs before they are sent
 - `BP_BeforeMetricHandler` - Filter or modify metrics before they are emitted
 - `BP_TraceSampler` - Decide the sample rate for transactions
 
-These can be configured for the SDK to use in `Project Settings -> Plugins -> Sentry -> Hooks`.
+Configure the `BP_Before*` handlers under `Project Settings -> Plugins -> Sentry -> Hooks`. To use `BP_TraceSampler`, enable tracing and select the custom sampler under `Tracing`.

@@ -9,7 +9,7 @@ Supports testing on:
 - **Android** - Local device/emulator (via adb) or SauceLabs Real Device Cloud
 - **iOS** - SauceLabs Real Device Cloud
 
-The desktop test script (`Integration.Desktop.Tests.ps1`) auto-detects the host platform and adjusts test selection based on the active crash handler backend (Crashpad/Cocoa/Breakpad vs. Native). Some tests are skipped on certain backend combinations — see notes under [Test Coverage](#test-coverage).
+The desktop test script (`Integration.Desktop.Tests.ps1`) auto-detects the host platform and adjusts test selection based on the active crash handler backend (Crashpad or Cocoa vs. Native). Some tests are skipped on certain backend combinations — see notes under [Test Coverage](#test-coverage).
 
 ## Prerequisites
 
@@ -18,13 +18,16 @@ The desktop test script (`Integration.Desktop.Tests.ps1`) auto-detects the host 
 - **PowerShell 7+** (Core edition)
 - **CMake 3.20+**
 - **Pester 5+** - Install with: `Install-Module -Name Pester -Force -SkipPublisherCheck`
-- **Pre-built SentryPlayground application** (from local build or CI artifact)
+- **Packaged SentryPlayground application** in Development configuration (from a local build or CI artifact)
 - **Environment variables**:
   - `SENTRY_UNREAL_TEST_DSN` - Sentry test project DSN
   - `SENTRY_AUTH_TOKEN` - Sentry API authentication token
-  - `SENTRY_UNREAL_TEST_APP_PATH` - Path to the SentryPlayground executable/APK
+  - `SENTRY_UNREAL_TEST_APP_PATH` - Absolute path to the SentryPlayground executable, Linux launch script, APK or IPA
+  - `SENTRY_UNREAL_TEST_ENGINE_VERSION` - Set to `4.27` on Linux when testing UE 4.27 to skip a memory corruption case that can hang
 
 ### Android-Specific Requirements
+
+The suite runs both targets if a device is connected via adb and SauceLabs is configured. If neither is available, local runs skip the Android tests.
 
 #### Option A: Local Testing (via adb)
 - **Android device or emulator** connected and visible via `adb devices`
@@ -37,18 +40,20 @@ The desktop test script (`Integration.Desktop.Tests.ps1`) auto-detects the host 
   - `SAUCE_ACCESS_KEY` - SauceLabs access key
   - `SAUCE_REGION` - SauceLabs region (e.g., `us-west-1`, `eu-central-1`)
   - `SAUCE_DEVICE_NAME` - Device name available in the specified region (must match region datacenter suffix)
-  - `SAUCE_SESSION_NAME` - Session name for SauceLabs dashboard (required; SauceLabs runs are skipped without it)
+  - `SAUCE_SESSION_NAME` - Session name for SauceLabs dashboard
+
+Both mobile suites skip the SauceLabs target locally if any of these five variables are missing. When `CI=true`, missing SauceLabs settings fail test discovery.
 
 ### iOS-Specific Requirements
 
-iOS is tested on physical devices only — the plugin ships a device-only (arm64) `SentryObjC.framework`, so the simulator is not an option. Requires the same SauceLabs account and environment variables as Android, plus a signed `.ipa` (see `fastlane/` and the `test-ios` CI workflow).
+The iOS suite runs on physical devices through SauceLabs. It requires the same SauceLabs account and environment variables as Android, plus a signed `.ipa` (see `fastlane/` and the `build-ios` CI workflow).
 
 **Note**: The device name must match a device available in your SauceLabs region. Device names include a datacenter suffix that must align with the region:
 - `us-west-1` → devices ending in `_sjc1` (San Jose DC1)
 - `eu-central-1` → devices ending in `_fra1` (Frankfurt DC1)
 - `us-east-4` → devices ending in `_use1` (US East DC1)
 
-Example valid combinations:
+Example combinations:
 - Region: `us-west-1`, Device: `Samsung_Galaxy_S23_15_real_sjc1` ✓
 - Region: `eu-central-1`, Device: `Samsung_Galaxy_S23_15_real_sjc1` ✗ (mismatch)
 
@@ -76,18 +81,20 @@ This will:
 1. Go to [GitHub Actions](https://github.com/getsentry/sentry-unreal/actions/workflows/ci.yml)
 2. Find a successful workflow run
 3. Download the appropriate artifact:
-   - `UE X.X sample build (Windows)` for Windows testing
-   - `UE X.X sample build (Linux)` for Linux testing
+   - `UE X.X sample build (Windows, crashpad)` or `UE X.X sample build (Windows, native)`
+   - `UE X.X sample build (Linux, crashpad)` or `UE X.X sample build (Linux, native)`
+   - `UE X.X sample build (macOS, cocoa)` or `UE X.X sample build (macOS, native)`
+   - `UE X.X sample build (iOS)` for iOS testing
    - `UE X.X sample build (Android)` for Android testing
 4. Extract to a known location
 
 #### Option B: Build Locally
 
-Follow the standard Unreal Engine build process for the [sample](./sample/) project.
+Follow the standard Unreal Engine build process for the [sample](../sample/) project.
 
 ## Running Tests
 
-Before running tests, ensure you have set the required environment variables:
+Run the example for your platform from the repository root after replacing the placeholder values.
 
 ### Windows
 
@@ -95,7 +102,7 @@ Before running tests, ensure you have set the required environment variables:
 # Set environment variables
 $env:SENTRY_UNREAL_TEST_DSN = "https://key@org.ingest.sentry.io/project"
 $env:SENTRY_AUTH_TOKEN = "sntrys_your_token_here"
-$env:SENTRY_UNREAL_TEST_APP_PATH = "path/to/SentryPlayground.exe"
+$env:SENTRY_UNREAL_TEST_APP_PATH = "C:/path/to/SentryPlayground.exe"
 
 # Run tests
 cd integration-test
@@ -109,10 +116,11 @@ Invoke-Pester Integration.Desktop.Tests.ps1
 export SENTRY_UNREAL_TEST_DSN="https://key@org.ingest.sentry.io/project"
 export SENTRY_AUTH_TOKEN="sntrys_your_token_here"
 
-# Linux: shell-script entrypoint
-export SENTRY_UNREAL_TEST_APP_PATH="./path/to/SentryPlayground.sh"
-# macOS: executable inside the .app bundle
-export SENTRY_UNREAL_TEST_APP_PATH="./path/to/SentryPlayground.app/Contents/MacOS/SentryPlayground"
+if [ "$(uname -s)" = "Darwin" ]; then
+    export SENTRY_UNREAL_TEST_APP_PATH="/path/to/SentryPlayground.app/Contents/MacOS/SentryPlayground"
+else
+    export SENTRY_UNREAL_TEST_APP_PATH="/path/to/SentryPlayground.sh"
+fi
 
 # Run tests
 cd integration-test
@@ -125,19 +133,19 @@ pwsh -Command "Invoke-Pester Integration.Desktop.Tests.ps1"
 # Set environment variables
 $env:SENTRY_UNREAL_TEST_DSN = "https://key@org.ingest.sentry.io/project"
 $env:SENTRY_AUTH_TOKEN = "sntrys_your_token_here"
-$env:SENTRY_UNREAL_TEST_APP_PATH = "./path/to/SentryPlayground.apk"
+$env:SENTRY_UNREAL_TEST_APP_PATH = "/path/to/SentryPlayground.apk"
 
 # Ensure device/emulator is connected (for ADB)
 adb devices
 
-# Set credentials (for SauceLabs)
+# Set these only if you want to run on SauceLabs
 $env:SAUCE_USERNAME = "your-saucelabs-username"
 $env:SAUCE_ACCESS_KEY = "your-saucelabs-access-key"
 $env:SAUCE_REGION = "us-west-1"
 $env:SAUCE_DEVICE_NAME = "Samsung_Galaxy_S23_15_real_sjc1"
 $env:SAUCE_SESSION_NAME = "My Custom Test Session"
 
-# Run tests (uses ADB by default)
+# Run tests on all configured targets
 cd integration-test
 Invoke-Pester Integration.Android.Tests.ps1
 ```
@@ -148,13 +156,13 @@ Invoke-Pester Integration.Android.Tests.ps1
 # Set environment variables
 $env:SENTRY_UNREAL_TEST_DSN = "https://key@org.ingest.sentry.io/project"
 $env:SENTRY_AUTH_TOKEN = "sntrys_your_token_here"
-$env:SENTRY_UNREAL_TEST_APP_PATH = "./path/to/SentryPlayground.ipa"
+$env:SENTRY_UNREAL_TEST_APP_PATH = "/path/to/SentryPlayground.ipa"
 
 # Set credentials (SauceLabs is the only supported target)
 $env:SAUCE_USERNAME = "your-saucelabs-username"
 $env:SAUCE_ACCESS_KEY = "your-saucelabs-access-key"
 $env:SAUCE_REGION = "us-west-1"
-$env:SAUCE_DEVICE_NAME = "iPhone_17_*_real_sjc1"
+$env:SAUCE_DEVICE_NAME = "iPhone_17_.*_real_sjc1"
 $env:SAUCE_SESSION_NAME = "My Custom Test Session"
 
 # Run tests
@@ -170,34 +178,39 @@ The integration tests cover:
 
 ### Crash Capture Tests
 
-Runs once per crash type. The desktop suite parameterizes over: `NullPointer`, `StackOverflow`, `MemoryCorruption`, `Assert`, `OutOfMemory`. `OutOfMemory` is skipped on Linux and on macOS with the native backend (memory overcommit makes the OOM condition unreliable to trigger).
+Runs once per crash type. The desktop suite parameterizes over: `NullPointer`, `StackOverflow`, `MemoryCorruption`, `Assert`, `OutOfMemory`. `OutOfMemory` is skipped on Linux and macOS (memory overcommit makes the OOM condition unreliable to trigger).
 
-- Application crashes with non-zero exit code
-- Event ID is captured from output (set via `test.crash_id` tag)
+- Application crashes with non-zero exit code on desktop
+- The GUID printed before the crash matches the `test.crash_id` tag on the captured event
 - Crash event appears in Sentry
 - Exception information is present
 - Stack traces are captured
 - User context is included
 - Integration test tags are set
-- CrashType tag matches the crash type
+- CrashType tag matches the crash type where available
 - Breadcrumbs are collected
 
-**Note**: On Android and macOS (cocoa backend), the crash event is uploaded on the next app launch (an init-only run), and the crash is captured from the Java layer (platform `java` rather than `native`).
+**Note**: On Android, iOS and macOS with the Cocoa backend, the suite relaunches the app with `-init-only` to upload the crash. Android reports these crashes as `native`. The Cocoa backend reports them as `cocoa`.
 
 ### Ensure Capture Tests
 
 - Application exits cleanly after a non-fatal `ensure()` failure
-- Event ID is captured from output and TEST_RESULT indicates success
+- The GUID printed by the app matches the `test.ensure_id` tag and TEST_RESULT indicates success
 - Ensure event appears in Sentry with exception type "Ensure failed"
-- Stack trace, user context, integration test and CrashType tags are present
+- Desktop checks user context and integration test tags, and checks the stack trace except on macOS with Cocoa. All suites check the CrashType tag
 
 ### Hang Tracking Tests
 
-Desktop-only; skipped on macOS (sentry-cocoa provides its own AppHang detection that isn't exercised here).
+Windows and Linux test engine and native hang detection. Android tests native hang detection. On macOS, only the native backend runs hang tests.
 
 - Application exits cleanly after a tracked hang
-- Hang event appears in Sentry with the "App Hanging" exception type and `AppHang` mechanism
+- Hang event appears in Sentry with the `AppHang` mechanism and the expected exception type (`App Hanging` for engine detection, `AppHang` for native detection)
 - Stack trace and CrashType tag are present
+
+### Session Replay and Game State Tests
+
+- Desktop replay tests verify that the crash links to the recorded replay and that the recording contains the expected breadcrumbs
+- Desktop game state tests check for a `game_state.jsonl` attachment on the crash event
 
 ### Message Capture Tests
 
@@ -211,7 +224,7 @@ Desktop-only; skipped on macOS (sentry-cocoa provides its own AppHang detection 
 - Breadcrumbs are collected
 - Local scope attachment is present and attachment removed by BeforeSendHandler is absent
 
-**Note**: On Android, events are captured from the Java layer, so the platform will be `java` instead of `native`.
+**Note**: On Android, message events have platform `java`.
 
 ### Scoped Event Capture Tests
 
@@ -222,6 +235,12 @@ Desktop-only.
 - Event captured with a local scope appears in Sentry
 - Local scope tag is present
 - Event has the default `error` level when the local scope doesn't set a level
+
+### Feedback Capture Tests
+
+- Feedback is retrieved using the token printed by the app
+- Feedback message and name match the submitted values
+- Contact email is redacted where the feedback hook runs
 
 ### Structured Logging Tests
 
@@ -235,8 +254,6 @@ Desktop-only.
 - Global attribute set on subsystem is present
 - Global attribute removed from subsystem is absent
 
-**Note**: Global log attributes (`SetAttribute`/`RemoveAttribute`) are not supported on Android (sentry-java) and are only tested on desktop.
-
 ### Metrics Capture Tests
 
 - Application exits cleanly
@@ -246,8 +263,7 @@ Desktop-only.
 - Attribute added by BeforeMetricHandler is present
 - Attribute removed by BeforeMetricHandler is absent
 - Test ID attribute matches captured ID
-
-**Note**: Metrics are not supported on the cocoa backend, so the test is skipped on macOS when the cocoa backend is active. With the native backend on macOS, metrics are tested.
+- Global attributes added and removed on the subsystem are reflected in captured metrics
 
 ### Tracing Capture Tests
 
@@ -257,25 +273,17 @@ Desktop-only.
 - Transaction tags are present
 - Child spans exist with correct operations and descriptions
 - Span hierarchy (parent-child relationships) is correct
+- Explicit transaction and child span timestamps match the supplied values
 
 ## Output
 
-Test outputs are saved to `integration-test/output/`:
+The harness saves timestamped Sentry API responses to `integration-test/output/`. Look for files matching the scenario you ran.
 
-### Windows/Linux/macOS
-
-- `*-crash-stdout.log` - Crash test standard output
-- `*-crash-stderr.log` - Crash test standard error
-- `*-crash-result.json` - Full crash test result
-- `*-message-stdout.log` - Message test standard output
-- `*-message-stderr.log` - Message test standard error
-- `*-message-result.json` - Full message test result
-- `event-*.json` - Events fetched from Sentry API
-
-### Android
-
-- `*-logcat.txt` - Logcat output from app execution (one file per launch)
-- `event-*.json` - Events fetched from Sentry API
+- `*-event-*.json` and `*-attachments-*.json` - Events and attachment metadata
+- `*-logs-*.json` and `*-metrics-*.json` - Structured logs and metrics
+- `*-transaction-*.json` - Transactions
+- `*-replay-*.json` - Replay details and recordings
+- `*-feedback-*.json` - Feedback
 
 ## CI Integration
 
