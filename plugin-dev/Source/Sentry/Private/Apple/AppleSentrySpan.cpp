@@ -51,13 +51,13 @@ TSharedPtr<ISentrySpan> FAppleSentrySpan::StartChildWithTimestamp(const FString&
 void FAppleSentrySpan::Finish()
 {
 	// Plain finish resets the status to Ok
-	[SpanApple finishWithStatus:FAppleSentryConverters::SentrySpanFinishStatus(SpanApple.status)];
+	[SpanApple finishWithStatus:SpanApple.status == SentryObjCSpanStatusUndefined ? SentryObjCSpanStatusOk : SpanApple.status];
 }
 
 void FAppleSentrySpan::FinishWithTimestamp(int64 timestamp)
 {
 	SpanApple.timestamp = FAppleSentryConverters::TimestampToNative(timestamp);
-	[SpanApple finishWithStatus:FAppleSentryConverters::SentrySpanFinishStatus(SpanApple.status)];
+	[SpanApple finishWithStatus:SpanApple.status == SentryObjCSpanStatusUndefined ? SentryObjCSpanStatusOk : SpanApple.status];
 }
 
 bool FAppleSentrySpan::IsFinished() const

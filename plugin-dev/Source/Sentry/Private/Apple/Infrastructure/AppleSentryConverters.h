@@ -20,7 +20,6 @@ public:
 	static SentryObjCLevel SentryLevelToNative(ESentryLevel level);
 	static SentryObjCLogLevel SentryLogLevelToNative(ESentryLevel level);
 	static SentryObjCSpanStatus SentrySpanStatusToNative(ESentrySpanStatus status);
-	static SentryObjCSpanStatus SentrySpanFinishStatus(SentryObjCSpanStatus status);
 	static NSDictionary* StringMapToNative(const TMap<FString, FString>& map);
 	static NSArray* StringArrayToNative(const TArray<FString>& array);
 	static NSData* ByteDataToNative(const TArray<uint8>& array);
