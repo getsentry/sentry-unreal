@@ -42,6 +42,15 @@ enum class ESentryMetricType : uint8
 };
 
 UENUM(BlueprintType)
+enum class ESentrySpanStatus : uint8
+{
+	// The operation completed successfully.
+	Ok,
+	// The operation failed.
+	Error
+};
+
+UENUM(BlueprintType)
 enum class ESentryMinidumpMode : uint8
 {
 	// Capture only stack memory. Fastest and smallest, suitable for production.

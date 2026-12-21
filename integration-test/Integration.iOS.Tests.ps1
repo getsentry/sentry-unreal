@@ -1006,6 +1006,10 @@ Describe 'Sentry Unreal iOS Integration Tests (<Platform>)' -ForEach $TestTarget
             $script:TransactionEvent.contexts.trace.data.data_to_be_removed | Should -BeNullOrEmpty
         }
 
+        It "Should have error status on transaction" {
+            $script:TransactionEvent.contexts.trace.status | Should -Be 'internal_error'
+        }
+
         It "Should have child spans" {
             $script:TransactionEvent.spans | Should -Not -BeNullOrEmpty
             $script:TransactionEvent.spans.Count | Should -BeGreaterOrEqual 2
@@ -1021,6 +1025,16 @@ Describe 'Sentry Unreal iOS Integration Tests (<Platform>)' -ForEach $TestTarget
             $childSpan = $script:TransactionEvent.spans | Where-Object { $_.op -eq 'e2e.child' }
             $childSpan.data.span_data | Should -Not -BeNullOrEmpty
             $childSpan.data.span_data.span_key | Should -Be 'span_value'
+        }
+
+        It "Should have error status on child span" {
+            $childSpan = $script:TransactionEvent.spans | Where-Object { $_.op -eq 'e2e.child' }
+            $childSpan.status | Should -Be 'internal_error'
+        }
+
+        It "Should have ok status on grandchild span" {
+            $grandchildSpan = $script:TransactionEvent.spans | Where-Object { $_.op -eq 'e2e.grandchild' }
+            $grandchildSpan.status | Should -Be 'ok'
         }
 
         It "Should have grandchild span with correct operation and description" {
@@ -1092,6 +1106,15 @@ Describe 'Sentry Unreal iOS Integration Tests (<Platform>)' -ForEach $TestTarget
 
         It "Should have explicit transaction end timestamp" {
             [math]::Abs([double]$script:TransactionEvent.endTimestamp - ($script:BaseTimestamp - 2)) | Should -BeLessOrEqual 1
+        }
+
+        It "Should keep status on transaction finished with timestamp" {
+            $script:TransactionEvent.contexts.trace.status | Should -Be 'internal_error'
+        }
+
+        It "Should keep status on child span finished with timestamp" {
+            $childSpan = $script:TransactionEvent.spans | Where-Object { $_.op -eq 'e2e.timestamps.child' }
+            $childSpan.status | Should -Be 'internal_error'
         }
 
         It "Should have explicit child span start timestamp" {

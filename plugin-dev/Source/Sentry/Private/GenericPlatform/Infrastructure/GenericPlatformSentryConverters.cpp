@@ -41,6 +41,11 @@ sentry_level_e FGenericPlatformSentryConverters::SentryLevelToNative(ESentryLeve
 	return Level;
 }
 
+sentry_span_status_t FGenericPlatformSentryConverters::SentrySpanStatusToNative(ESentrySpanStatus status)
+{
+	return status == ESentrySpanStatus::Ok ? SENTRY_SPAN_STATUS_OK : SENTRY_SPAN_STATUS_INTERNAL_ERROR;
+}
+
 sentry_value_t FGenericPlatformSentryConverters::StringMapToNative(const TMap<FString, FString>& map)
 {
 	sentry_value_t nativeValue = sentry_value_new_object();

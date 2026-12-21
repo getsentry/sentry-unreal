@@ -23,6 +23,7 @@ const FSentryJavaClass SentryJavaClasses::SentryLevel			= FSentryJavaClass { "io
 const FSentryJavaClass SentryJavaClasses::SentryHint			= FSentryJavaClass { "io/sentry/Hint", ESentryJavaClassType::External };
 const FSentryJavaClass SentryJavaClasses::Transaction			= FSentryJavaClass { "io/sentry/ITransaction", ESentryJavaClassType::External };
 const FSentryJavaClass SentryJavaClasses::Span					= FSentryJavaClass { "io/sentry/ISpan", ESentryJavaClassType::External };
+const FSentryJavaClass SentryJavaClasses::SpanStatus			= FSentryJavaClass { "io/sentry/SpanStatus", ESentryJavaClassType::External };
 const FSentryJavaClass SentryJavaClasses::SamplingContext		= FSentryJavaClass { "io/sentry/SamplingContext", ESentryJavaClassType::External };
 const FSentryJavaClass SentryJavaClasses::CustomSamplingContext	= FSentryJavaClass { "io/sentry/CustomSamplingContext", ESentryJavaClassType::External };
 const FSentryJavaClass SentryJavaClasses::TransactionContext	= FSentryJavaClass { "io/sentry/TransactionContext", ESentryJavaClassType::External };
@@ -53,6 +54,7 @@ const FSentryJavaClass SentryJavaClasses::String				= FSentryJavaClass { "java/l
 TMap<FName, jclass> SentryJavaClasses::JavaClassRefsCache;
 TMap<ESentryLevel, jobject> SentryJavaClasses::SentryLevelRefsCache;
 TMap<ESentryLevel, jobject> SentryJavaClasses::SentryLogLevelRefsCache;
+TMap<ESentrySpanStatus, jobject> SentryJavaClasses::SpanStatusRefsCache;
 
 void SentryJavaClasses::InitJavaClassRefsCache()
 {
@@ -72,6 +74,7 @@ void SentryJavaClasses::InitJavaClassRefsCache()
 	JavaClassRefsCache.Add(SentryHint.Name, FindJavaClassRef(SentryHint));
 	JavaClassRefsCache.Add(Transaction.Name, FindJavaClassRef(Transaction));
 	JavaClassRefsCache.Add(Span.Name, FindJavaClassRef(Span));
+	JavaClassRefsCache.Add(SpanStatus.Name, FindJavaClassRef(SpanStatus));
 	JavaClassRefsCache.Add(SamplingContext.Name, FindJavaClassRef(SamplingContext));
 	JavaClassRefsCache.Add(CustomSamplingContext.Name, FindJavaClassRef(CustomSamplingContext));
 	JavaClassRefsCache.Add(TransactionContext.Name, FindJavaClassRef(TransactionContext));
@@ -109,6 +112,9 @@ void SentryJavaClasses::InitJavaClassRefsCache()
 	SentryLogLevelRefsCache.Add(ESentryLevel::Warning, FindStaticObjectFieldRef(SentryLogLevel, "WARN", "Lio/sentry/SentryLogLevel;"));
 	SentryLogLevelRefsCache.Add(ESentryLevel::Error, FindStaticObjectFieldRef(SentryLogLevel, "ERROR", "Lio/sentry/SentryLogLevel;"));
 	SentryLogLevelRefsCache.Add(ESentryLevel::Fatal, FindStaticObjectFieldRef(SentryLogLevel, "FATAL", "Lio/sentry/SentryLogLevel;"));
+
+	SpanStatusRefsCache.Add(ESentrySpanStatus::Ok, FindStaticObjectFieldRef(SpanStatus, "OK", "Lio/sentry/SpanStatus;"));
+	SpanStatusRefsCache.Add(ESentrySpanStatus::Error, FindStaticObjectFieldRef(SpanStatus, "INTERNAL_ERROR", "Lio/sentry/SpanStatus;"));
 }
 
 void SentryJavaClasses::ClearJavaClassRefsCache()
@@ -131,6 +137,14 @@ void SentryJavaClasses::ClearJavaClassRefsCache()
 		}
 	}
 
+	for (auto& CachedItem : SpanStatusRefsCache)
+	{
+		if (CachedItem.Value)
+		{
+			JEnv->DeleteGlobalRef(CachedItem.Value);
+		}
+	}
+
 	for (auto& CachedItem : JavaClassRefsCache)
 	{
 		if (CachedItem.Value)
@@ -141,6 +155,7 @@ void SentryJavaClasses::ClearJavaClassRefsCache()
 
 	SentryLevelRefsCache.Empty();
 	SentryLogLevelRefsCache.Empty();
+	SpanStatusRefsCache.Empty();
 	JavaClassRefsCache.Empty();
 }
 
@@ -179,6 +194,12 @@ jobject SentryJavaClasses::GetCachedSentryLogLevelRef(ESentryLevel Level)
 {
 	jobject* LevelRef = SentryLogLevelRefsCache.Find(Level);
 	return LevelRef ? *LevelRef : nullptr;
+}
+
+jobject SentryJavaClasses::GetCachedSpanStatusRef(ESentrySpanStatus Status)
+{
+	jobject* StatusRef = SpanStatusRefsCache.Find(Status);
+	return StatusRef ? *StatusRef : nullptr;
 }
 
 jobject SentryJavaClasses::FindStaticObjectFieldRef(const FSentryJavaClass& ClassData, const char* FieldName, const char* FieldSignature)

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
 
+#include "SentryDataTypes.h"
 #include "SentryImplWrapper.h"
 #include "SentryVariant.h"
 
@@ -52,6 +53,10 @@ public:
 	/** Checks whether the transaction finished. */
 	UFUNCTION(BlueprintPure, Category = "Sentry")
 	bool IsFinished() const;
+
+	/** Sets the outcome of the transaction. */
+	UFUNCTION(BlueprintCallable, Category = "Sentry")
+	void SetStatus(ESentrySpanStatus Status);
 
 	/** Sets transactions name. */
 	UFUNCTION(BlueprintCallable, Category = "Sentry")

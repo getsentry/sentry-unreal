@@ -106,6 +106,16 @@ bool FGenericPlatformSentryTransaction::IsFinished() const
 	return Transaction == nullptr;
 }
 
+void FGenericPlatformSentryTransaction::SetStatus(ESentrySpanStatus status)
+{
+	FScopeLock Lock(&CriticalSection);
+
+	if (Transaction)
+	{
+		sentry_transaction_set_status(Transaction, FGenericPlatformSentryConverters::SentrySpanStatusToNative(status));
+	}
+}
+
 void FGenericPlatformSentryTransaction::SetName(const FString& name)
 {
 	FScopeLock Lock(&CriticalSection);
