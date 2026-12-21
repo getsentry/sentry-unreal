@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Features
+
+- Detect outdated crash handlers and Sentry Crash Reporter in the Runtime Dependencies section of plugin settings ([#1787](https://github.com/getsentry/sentry-unreal/pull/1787))
+
 ### Fixes
 
 - Fix debug and shader symbols upload failing on UE 5.9 ([#1772](https://github.com/getsentry/sentry-unreal/pull/1772))
