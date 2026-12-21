@@ -4,6 +4,8 @@
 #include "SentryDefines.h"
 #include "SentrySettings.h"
 
+#include "GenericPlatform/Convenience/GenericPlatformSentryInclude.h"
+
 #include "Developer/Settings/Public/ISettingsModule.h"
 #include "HAL/PlatformProcess.h"
 #include "Interfaces/IPluginManager.h"
@@ -135,6 +137,24 @@ FString FSentryModule::GetThirdPartyPath()
 #endif
 
 	return FPaths::Combine(GetPluginPath(), TEXT("Source"), TEXT("ThirdParty"), PlatformDir);
+}
+
+FString FSentryModule::GetNativeSdkVersion()
+{
+#if USE_SENTRY_NATIVE
+	FString Version = UTF8_TO_TCHAR(sentry_sdk_version());
+
+	// Build metadata isn't a part of the version
+	int32 MetadataIndex;
+	if (Version.FindChar(TEXT('+'), MetadataIndex))
+	{
+		Version.LeftInline(MetadataIndex);
+	}
+
+	return Version;
+#else
+	return FString();
+#endif
 }
 
 FString FSentryModule::GetPluginVersion()

@@ -112,7 +112,7 @@ void SSentryDependencyRow::Construct(const FArguments& InArgs, const TSharedRef<
 
 const FSlateBrush* SSentryDependencyRow::GetIcon() const
 {
-	const FName IconName = Dependency->IsAvailable()
+	const FName IconName = Dependency->IsAvailable() && !Dependency->HasVersionMismatch()
 							   ? FName(TEXT("SettingsEditor.GoodIcon"))
 							   : FName(TEXT("SettingsEditor.WarningIcon"));
 
@@ -125,8 +125,8 @@ const FSlateBrush* SSentryDependencyRow::GetIcon() const
 
 FText SSentryDependencyRow::GetDetailsText() const
 {
-	// The version is the one a download would fetch, files that are already in place can be of any other version
-	return Dependency->IsAvailable() ? Dependency->GetDescription() : DownloadDetailsText;
+	// The version is the one a download would fetch, so it's shown only when a download is needed
+	return Dependency->IsAvailable() && !Dependency->HasVersionMismatch() ? Dependency->GetDescription() : DownloadDetailsText;
 }
 
 FText SSentryDependencyRow::GetStatusText() const
@@ -144,6 +144,13 @@ FText SSentryDependencyRow::GetStatusText() const
 	}
 	case ESentryDependencyStatus::Ready:
 		return FText::FromString(TEXT("Ready"));
+	case ESentryDependencyStatus::VersionMismatch:
+	{
+		const FString InstalledVersion = Dependency->GetInstalledVersion();
+
+		return FText::FromString(FString::Printf(TEXT("Version mismatch: installed %s, expected %s."),
+			InstalledVersion.IsEmpty() ? TEXT("unknown") : *InstalledVersion, *Dependency->GetVersion()));
+	}
 	case ESentryDependencyStatus::Failed:
 		return FText::FromString(FString::Printf(TEXT("Download failed: %s. See Output Log for details."), *Dependency->GetLastError()));
 	default:
@@ -156,6 +163,7 @@ FSlateColor SSentryDependencyRow::GetStatusColor() const
 	switch (Dependency->GetStatus())
 	{
 	case ESentryDependencyStatus::Missing:
+	case ESentryDependencyStatus::VersionMismatch:
 		return DependencyWarningColor;
 	case ESentryDependencyStatus::Failed:
 		return DependencyErrorColor;

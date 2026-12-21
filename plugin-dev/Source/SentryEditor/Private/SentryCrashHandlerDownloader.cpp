@@ -37,16 +37,18 @@ FText FSentryCrashHandlerDownloader::GetMissingMessage() const
 
 FString FSentryCrashHandlerDownloader::GetVersion() const
 {
-	return FSentryModule::Get().GetPluginVersion();
+	// Handlers have to match the native SDK libraries the plugin is linked with
+	return FSentryModule::GetNativeSdkVersion();
 }
 
 TArray<FSentryDependencyArtifact> FSentryCrashHandlerDownloader::GetArtifacts() const
 {
 	TArray<FSentryDependencyArtifact> Artifacts;
 
-	const FString Version = GetVersion();
+	// Handlers are published along with the plugin release which is built against the matching native SDK version
+	const FString ReleaseTag = FSentryModule::Get().GetPluginVersion();
 
-	if (Version.IsEmpty())
+	if (ReleaseTag.IsEmpty())
 	{
 		return Artifacts;
 	}
@@ -56,7 +58,7 @@ TArray<FSentryDependencyArtifact> FSentryCrashHandlerDownloader::GetArtifacts() 
 		for (const FHandler& Handler : Handlers)
 		{
 			FSentryDependencyArtifact Artifact;
-			Artifact.Url = FString::Printf(TEXT("%s/releases/download/%s/%s-%s.exe"), CrashHandlerRepo, *Version, Handler.Name, Platform.RuntimeId);
+			Artifact.Url = FString::Printf(TEXT("%s/releases/download/%s/%s-%s.exe"), CrashHandlerRepo, *ReleaseTag, Handler.Name, Platform.RuntimeId);
 			Artifact.TargetPaths.Add(GetThirdPartyPath(Platform, Handler));
 			Artifact.TargetPaths.Add(GetBinariesPath(Platform, Handler));
 
@@ -81,9 +83,37 @@ bool FSentryCrashHandlerDownloader::IsInstalled() const
 		}
 	}
 
-	const FHandler& ActiveHandler = Handlers[FSentryModule::Get().GetSettings()->UseNativeBackend ? 1 : 0];
+	return FPaths::FileExists(GetActiveHandlerPath());
+}
 
-	return FPaths::FileExists(FPaths::Combine(FSentryModule::Get().GetBinariesPath(), FString(ActiveHandler.Name) + TEXT(".exe")));
+bool FSentryCrashHandlerDownloader::ReadInstalledVersion(FString& OutVersion) const
+{
+	TArray<FString> HandlerPaths;
+
+	for (const FPlatform& Platform : Platforms)
+	{
+		for (const FHandler& Handler : Handlers)
+		{
+			HandlerPaths.Add(GetThirdPartyPath(Platform, Handler));
+		}
+	}
+
+	HandlerPaths.Add(GetActiveHandlerPath());
+
+	const FString ExpectedVersion = GetVersion();
+
+	// The first handler of an unexpected version is the one to report
+	for (const FString& HandlerPath : HandlerPaths)
+	{
+		OutVersion = ReadFileVersion(HandlerPath);
+
+		if (OutVersion != ExpectedVersion)
+		{
+			break;
+		}
+	}
+
+	return true;
 }
 
 FString FSentryCrashHandlerDownloader::GetThirdPartyPath(const FPlatform& Platform, const FHandler& Handler)
@@ -94,4 +124,11 @@ FString FSentryCrashHandlerDownloader::GetThirdPartyPath(const FPlatform& Platfo
 FString FSentryCrashHandlerDownloader::GetBinariesPath(const FPlatform& Platform, const FHandler& Handler)
 {
 	return FPaths::Combine(GetPluginDir(), TEXT("Binaries"), Platform.Name, FString(Handler.Name) + TEXT(".exe"));
+}
+
+FString FSentryCrashHandlerDownloader::GetActiveHandlerPath()
+{
+	const FHandler& ActiveHandler = Handlers[FSentryModule::Get().GetSettings()->UseNativeBackend ? 1 : 0];
+
+	return FPaths::Combine(FSentryModule::Get().GetBinariesPath(), FString(ActiveHandler.Name) + TEXT(".exe"));
 }

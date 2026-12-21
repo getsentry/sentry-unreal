@@ -253,7 +253,7 @@ void FSentrySettingsCustomization::DrawDependenciesSection(IDetailLayoutBuilder&
 		[
 			SNew(SButton)
 			.Text(FText::FromString(TEXT("Download missing")))
-			.ToolTipText(FText::FromString(TEXT("Download all plugin dependencies which are missing.")))
+			.ToolTipText(FText::FromString(TEXT("Download all plugin dependencies which are missing or have a version mismatch.")))
 			.Visibility_Lambda([WeakManager]() -> EVisibility
 			{
 				const TSharedPtr<FSentryDependencyManager> ManagerPtr = WeakManager.Pin();
