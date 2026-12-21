@@ -152,7 +152,12 @@ ESentryDependencyStatus FSentryDependencyDownloader::GetStatus() const
 
 	if (IsAvailable())
 	{
-		return HasVersionMismatch() ? ESentryDependencyStatus::VersionMismatch : ESentryDependencyStatus::Ready;
+		if (!HasVersionMismatch())
+		{
+			return ESentryDependencyStatus::Ready;
+		}
+
+		return bLastDownloadFailed ? ESentryDependencyStatus::Failed : ESentryDependencyStatus::VersionMismatch;
 	}
 
 	return bLastDownloadFailed ? ESentryDependencyStatus::Failed : ESentryDependencyStatus::Missing;
