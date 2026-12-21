@@ -23,6 +23,7 @@ public:
 	virtual void Finish() override;
 	virtual void FinishWithTimestamp(int64 timestamp) override;
 	virtual bool IsFinished() const override;
+	virtual void SetStatus(ESentrySpanStatus status) override;
 	virtual void SetTag(const FString& key, const FString& value) override;
 	virtual void RemoveTag(const FString& key) override;
 	virtual void SetData(const FString& key, const TMap<FString, FSentryVariant>& values) override;

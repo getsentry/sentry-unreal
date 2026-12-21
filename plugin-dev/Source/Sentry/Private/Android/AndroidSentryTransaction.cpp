@@ -21,6 +21,7 @@ void FAndroidSentryTransaction::SetupClassMethods()
 	FinishMethod = GetMethod("finish", "()V");
 	FinishWithTimestampMethod = GetMethod("finish", "(Lio/sentry/SpanStatus;Lio/sentry/SentryDate;)V");
 	GetStatusMethod = GetMethod("getStatus", "()Lio/sentry/SpanStatus;");
+	SetStatusMethod = GetMethod("setStatus", "(Lio/sentry/SpanStatus;)V");
 	IsFinishedMethod = GetMethod("isFinished", "()Z");
 	SetNameMethod = GetMethod("setName", "(Ljava/lang/String;)V");
 	SetTagMethod = GetMethod("setTag", "(Ljava/lang/String;Ljava/lang/String;)V");
@@ -56,6 +57,11 @@ void FAndroidSentryTransaction::FinishWithTimestamp(int64 timestamp)
 bool FAndroidSentryTransaction::IsFinished() const
 {
 	return CallMethod<bool>(IsFinishedMethod);
+}
+
+void FAndroidSentryTransaction::SetStatus(ESentrySpanStatus status)
+{
+	CallMethod<void>(SetStatusMethod, SentryJavaClasses::GetCachedSpanStatusRef(status));
 }
 
 void FAndroidSentryTransaction::SetName(const FString& name)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Features
+
+- Add `SetStatus` to transactions and spans to mark an operation as succeeded or failed ([#1786](https://github.com/getsentry/sentry-unreal/pull/1786))
+
 ### Fixes
 
 - Fix debug and shader symbols upload failing on UE 5.9 ([#1772](https://github.com/getsentry/sentry-unreal/pull/1772))

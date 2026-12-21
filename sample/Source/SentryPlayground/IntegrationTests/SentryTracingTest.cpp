@@ -45,6 +45,9 @@ void FSentryTracingTest::Run()
 	Transaction->SetData(TEXT("data_to_be_removed"), DataToRemove);
 	Transaction->RemoveData(TEXT("data_to_be_removed"));
 
+	// Status
+	Transaction->SetStatus(ESentrySpanStatus::Error);
+
 	// Child span
 	USentrySpan* ChildSpan = Transaction->StartChildSpan(
 		TEXT("e2e.child"), TEXT("Child span description"));
@@ -53,6 +56,7 @@ void FSentryTracingTest::Run()
 	TMap<FString, FSentryVariant> SpanData;
 	SpanData.Add(TEXT("span_key"), FSentryVariant(TEXT("span_value")));
 	ChildSpan->SetData(TEXT("span_data"), SpanData);
+	ChildSpan->SetStatus(ESentrySpanStatus::Error);
 
 	// Grandchild span
 	USentrySpan* GrandchildSpan = ChildSpan->StartChild(
@@ -60,6 +64,7 @@ void FSentryTracingTest::Run()
 	GrandchildSpan->SetTag(TEXT("span.level"), TEXT("grandchild"));
 	GrandchildSpan->SetTag(TEXT("tracing.to_be_removed"), TEXT("original_value"));
 	GrandchildSpan->RemoveTag(TEXT("tracing.to_be_removed"));
+	GrandchildSpan->SetStatus(ESentrySpanStatus::Ok);
 
 	GrandchildSpan->Finish();
 	ChildSpan->Finish();

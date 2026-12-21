@@ -61,6 +61,14 @@ bool USentrySpan::IsFinished() const
 	return NativeImpl->IsFinished();
 }
 
+void USentrySpan::SetStatus(ESentrySpanStatus Status)
+{
+	if (!NativeImpl || NativeImpl->IsFinished())
+		return;
+
+	NativeImpl->SetStatus(Status);
+}
+
 void USentrySpan::SetTag(const FString& key, const FString& value)
 {
 	if (!NativeImpl || NativeImpl->IsFinished())

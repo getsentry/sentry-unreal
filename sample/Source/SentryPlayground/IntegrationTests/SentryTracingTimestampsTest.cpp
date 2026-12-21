@@ -28,6 +28,7 @@ void FSentryTracingTimestampsTest::Run()
 
 	USentrySpan* ChildSpan = Transaction->StartChildSpanWithTimestamp(
 		TEXT("e2e.timestamps.child"), TEXT("Timestamped child span"), Now - 8 * Second);
+	ChildSpan->SetStatus(ESentrySpanStatus::Error);
 	ChildSpan->FinishWithTimestamp(Now - 5 * Second);
 
 	FString TraceKey;
@@ -38,6 +39,7 @@ void FSentryTracingTimestampsTest::Run()
 	FString Remainder;
 	TraceValue.Split(TEXT("-"), &TraceId, &Remainder);
 
+	Transaction->SetStatus(ESentrySpanStatus::Error);
 	Transaction->FinishWithTimestamp(Now - 2 * Second);
 
 	// Workaround for duplicated log messages in UE 4.27 on Linux

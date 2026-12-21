@@ -88,6 +88,7 @@
             -keep class io.sentry.SentryTraceHeader { public *; }
             -keep class io.sentry.SpanContext { public *; }
             -keep class io.sentry.SpanOptions { public *; }
+            -keep class io.sentry.SpanStatus { public *; }
             -keep class io.sentry.TransactionContext { public *; }
             -keep class io.sentry.TransactionOptions { public *; }
             -keep class io.sentry.protocol.Feedback { public *; }
@@ -96,7 +97,6 @@
             -keep class io.sentry.protocol.User { public *; }
             -keepnames class io.sentry.SentryDate
             -keepnames class io.sentry.SentryOptions
-            -keepnames class io.sentry.SpanStatus
         </insert>
     </proguardAdditions>
 

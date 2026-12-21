@@ -24,6 +24,7 @@ struct SentryJavaClasses
 	const static FSentryJavaClass SentryHint;
 	const static FSentryJavaClass Transaction;
 	const static FSentryJavaClass Span;
+	const static FSentryJavaClass SpanStatus;
 	const static FSentryJavaClass SamplingContext;
 	const static FSentryJavaClass CustomSamplingContext;
 	const static FSentryJavaClass TransactionContext;
@@ -59,6 +60,7 @@ struct SentryJavaClasses
 	// Java enum constants cache (populated alongside the class references cache)
 	static jobject GetCachedSentryLevelRef(ESentryLevel Level);
 	static jobject GetCachedSentryLogLevelRef(ESentryLevel Level);
+	static jobject GetCachedSpanStatusRef(ESentrySpanStatus Status);
 
 private:
 	static jobject FindStaticObjectFieldRef(const FSentryJavaClass& ClassData, const char* FieldName, const char* FieldSignature);
@@ -66,4 +68,5 @@ private:
 	static TMap<FName, jclass> JavaClassRefsCache;
 	static TMap<ESentryLevel, jobject> SentryLevelRefsCache;
 	static TMap<ESentryLevel, jobject> SentryLogLevelRefsCache;
+	static TMap<ESentrySpanStatus, jobject> SpanStatusRefsCache;
 };
