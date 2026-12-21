@@ -37,6 +37,11 @@ SentryObjCLevel FAppleSentryConverters::SentryLevelToNative(ESentryLevel level)
 	return nativeLevel;
 }
 
+SentryObjCSpanStatus FAppleSentryConverters::SentrySpanStatusToNative(ESentrySpanStatus status)
+{
+	return status == ESentrySpanStatus::Ok ? SentryObjCSpanStatusOk : SentryObjCSpanStatusInternalError;
+}
+
 SentryObjCLogLevel FAppleSentryConverters::SentryLogLevelToNative(ESentryLevel level)
 {
 	SentryObjCLogLevel nativeLevel = SentryObjCLogLevelDebug;

@@ -105,6 +105,16 @@ bool FGenericPlatformSentrySpan::IsFinished() const
 	return Span == nullptr;
 }
 
+void FGenericPlatformSentrySpan::SetStatus(ESentrySpanStatus status)
+{
+	FScopeLock Lock(&CriticalSection);
+
+	if (Span)
+	{
+		sentry_span_set_status(Span, FGenericPlatformSentryConverters::SentrySpanStatusToNative(status));
+	}
+}
+
 void FGenericPlatformSentrySpan::SetTag(const FString& key, const FString& value)
 {
 	FScopeLock Lock(&CriticalSection);

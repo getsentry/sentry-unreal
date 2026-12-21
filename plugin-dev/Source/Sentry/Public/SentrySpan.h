@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
 
+#include "SentryDataTypes.h"
 #include "SentryImplWrapper.h"
 #include "SentryVariant.h"
 
@@ -51,6 +52,10 @@ public:
 	/** Checks whether the span finished. */
 	UFUNCTION(BlueprintPure, Category = "Sentry")
 	bool IsFinished() const;
+
+	/** Sets the outcome of the span. */
+	UFUNCTION(BlueprintCallable, Category = "Sentry")
+	void SetStatus(ESentrySpanStatus Status);
 
 	/** Sets tag associated with the span. */
 	UFUNCTION(BlueprintCallable, Category = "Sentry")

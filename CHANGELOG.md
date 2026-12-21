@@ -4,6 +4,7 @@
 
 ### Features
 
+- Add `SetStatus` to transactions and spans to mark an operation as succeeded or failed ([#1786](https://github.com/getsentry/sentry-unreal/pull/1786))
 - Detect outdated crash handlers and Sentry Crash Reporter in the Runtime Dependencies section of plugin settings ([#1787](https://github.com/getsentry/sentry-unreal/pull/1787))
 
 ### Fixes

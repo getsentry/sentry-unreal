@@ -62,6 +62,14 @@ bool USentryTransaction::IsFinished() const
 	return NativeImpl->IsFinished();
 }
 
+void USentryTransaction::SetStatus(ESentrySpanStatus Status)
+{
+	if (!NativeImpl || NativeImpl->IsFinished())
+		return;
+
+	NativeImpl->SetStatus(Status);
+}
+
 void USentryTransaction::SetName(const FString& name)
 {
 	if (!NativeImpl || NativeImpl->IsFinished())
