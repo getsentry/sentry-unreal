@@ -88,7 +88,7 @@ bool FSentryCrashReporterDownloader::ReadInstalledVersion(FString& OutVersion) c
 
 	const FString ExpectedVersion = GetVersion();
 
-	// The first executable of an unexpected version is the one to report
+	// Stops at the first executable with an unexpected version so that it's the one reported
 	for (const FString& ExecPath : ExecPaths)
 	{
 		OutVersion = ReadFileVersion(ExecPath);

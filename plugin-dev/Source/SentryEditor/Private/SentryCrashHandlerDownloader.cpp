@@ -45,7 +45,7 @@ TArray<FSentryDependencyArtifact> FSentryCrashHandlerDownloader::GetArtifacts() 
 {
 	TArray<FSentryDependencyArtifact> Artifacts;
 
-	// Handlers are published along with the plugin release which is built against the matching native SDK version
+	// Handlers are published as assets of the plugin release
 	const FString ReleaseTag = FSentryModule::Get().GetPluginVersion();
 
 	if (ReleaseTag.IsEmpty())
@@ -102,7 +102,7 @@ bool FSentryCrashHandlerDownloader::ReadInstalledVersion(FString& OutVersion) co
 
 	const FString ExpectedVersion = GetVersion();
 
-	// The first handler of an unexpected version is the one to report
+	// Stops at the first handler with an unexpected version so that it's the one reported
 	for (const FString& HandlerPath : HandlerPaths)
 	{
 		OutVersion = ReadFileVersion(HandlerPath);

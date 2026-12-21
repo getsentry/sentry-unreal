@@ -125,7 +125,6 @@ const FSlateBrush* SSentryDependencyRow::GetIcon() const
 
 FText SSentryDependencyRow::GetDetailsText() const
 {
-	// The version is the one a download would fetch, so it's shown only when a download is needed
 	return Dependency->IsAvailable() && !Dependency->HasVersionMismatch() ? Dependency->GetDescription() : DownloadDetailsText;
 }
 

@@ -50,7 +50,7 @@ public:
 	virtual FText GetDescription() const = 0;
 	/** Consequence of the dependency being missing. */
 	virtual FText GetMissingMessage() const = 0;
-	/** Version of the files a download would fetch. Files that are already in place can be of any other version. */
+	/** Version the dependency files are expected to have. */
 	virtual FString GetVersion() const = 0;
 	/** Whether the editor has to be restarted to pick up the downloaded files. */
 	virtual bool IsRestartRequired() const { return false; }
@@ -66,7 +66,7 @@ public:
 	/** Whether the files are in place regardless of the download state. */
 	bool IsAvailable() const;
 
-	/** Whether the files are in place but their version differs from the one a download would fetch. */
+	/** Whether the files are in place but their version differs from the expected one. */
 	bool HasVersionMismatch() const;
 
 	/** Version of the files which are in place or an empty value if it's unknown. */
@@ -94,7 +94,7 @@ protected:
 
 	static bool HasExecutePermission(const FString& FilePath);
 
-	/** Reads the version an executable is marked with or an empty value if there is none. */
+	/** Reads the version embedded into an executable or an empty value if there is none. */
 	static FString ReadFileVersion(const FString& FilePath);
 
 private:
