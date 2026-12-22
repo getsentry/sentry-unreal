@@ -63,7 +63,6 @@
     <proguardAdditions>
         <insert>
             -dontwarn android.app.ApplicationStartInfo
-            -dontwarn android.app.AnrWarningResult
             -dontwarn android.os.ProfilingManager
             -dontwarn android.os.ProfilingResult
             -keep class io.sentry.unreal.SentryBridgeJava { *; }
