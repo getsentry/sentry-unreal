@@ -72,7 +72,7 @@ void FSentryDependencyManager::DownloadMissing()
 	for (const TSharedRef<FSentryDependencyDownloader>& Dependency : Dependencies)
 	{
 		const ESentryDependencyStatus Status = Dependency->GetStatus();
-		if (Status == ESentryDependencyStatus::Missing || Status == ESentryDependencyStatus::Failed)
+		if (Status == ESentryDependencyStatus::Missing || Status == ESentryDependencyStatus::Failed || Status == ESentryDependencyStatus::VersionMismatch)
 		{
 			Download(Dependency);
 		}
@@ -93,7 +93,7 @@ int32 FSentryDependencyManager::GetReadyCount() const
 
 	for (const TSharedRef<FSentryDependencyDownloader>& Dependency : Dependencies)
 	{
-		if (Dependency->IsAvailable())
+		if (Dependency->IsAvailable() && !Dependency->HasVersionMismatch())
 		{
 			++Count;
 		}

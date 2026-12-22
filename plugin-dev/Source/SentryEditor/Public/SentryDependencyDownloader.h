@@ -11,6 +11,7 @@ enum class ESentryDependencyStatus : uint8
 	Missing = 0,
 	Downloading,
 	Ready,
+	VersionMismatch,
 	Failed
 };
 
@@ -49,7 +50,7 @@ public:
 	virtual FText GetDescription() const = 0;
 	/** Consequence of the dependency being missing. */
 	virtual FText GetMissingMessage() const = 0;
-	/** Version a download would fetch. Files that are already in place can be of any other version. */
+	/** Version the dependency files are expected to have. */
 	virtual FString GetVersion() const = 0;
 	/** Whether the editor has to be restarted to pick up the downloaded files. */
 	virtual bool IsRestartRequired() const { return false; }
@@ -65,6 +66,12 @@ public:
 	/** Whether the files are in place regardless of the download state. */
 	bool IsAvailable() const;
 
+	/** Whether the files are in place but their version differs from the expected one. */
+	bool HasVersionMismatch() const;
+
+	/** Version of the files which are in place or an empty value if it's unknown. */
+	FString GetInstalledVersion() const;
+
 	/** Fraction of the total download size received so far or an unset value if the total size is unknown. */
 	TOptional<float> GetProgress() const;
 	int64 GetBytesReceived() const;
@@ -78,11 +85,17 @@ protected:
 	virtual TArray<FSentryDependencyArtifact> GetArtifacts() const = 0;
 	virtual bool IsInstalled() const = 0;
 
+	/** Reads the version of the files which are in place. Returns false if the dependency doesn't support that. */
+	virtual bool ReadInstalledVersion(FString& OutVersion) const { return false; }
+
 	/** Reads a property from the given file located in the plugin's root directory. */
 	static FString ReadPluginProperty(const FString& FileName, const FString& Key);
 	static FString GetPluginDir();
 
 	static bool HasExecutePermission(const FString& FilePath);
+
+	/** Reads the version embedded into an executable or an empty value if there is none. */
+	static FString ReadFileVersion(const FString& FilePath);
 
 private:
 	struct FPendingRequest
@@ -97,6 +110,8 @@ private:
 	void Finish(ESentryDependencyDownloadResult Result);
 	void Fail(const FString& Error);
 	void AbortRequests();
+
+	void RefreshInstalledState() const;
 
 	static FString FindProperty(const TArray<FString>& Lines, const FString& Key);
 
@@ -115,6 +130,8 @@ private:
 	FString LastError;
 
 	mutable bool bInstalledCache = false;
+	mutable bool bVersionMismatchCache = false;
+	mutable FString InstalledVersionCache;
 	mutable double InstalledCacheTime = 0.0;
 
 	FOnDownloadFinished DownloadFinishedDelegate;

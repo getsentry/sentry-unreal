@@ -19,6 +19,7 @@ public:
 protected:
 	virtual TArray<FSentryDependencyArtifact> GetArtifacts() const override;
 	virtual bool IsInstalled() const override;
+	virtual bool ReadInstalledVersion(FString& OutVersion) const override;
 
 private:
 	struct FPlatform

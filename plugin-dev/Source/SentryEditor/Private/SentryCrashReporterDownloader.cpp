@@ -75,6 +75,33 @@ bool FSentryCrashReporterDownloader::IsInstalled() const
 	return FPaths::FileExists(FPaths::Combine(FSentryModule::Get().GetBinariesPath(), CrashReporterExecName));
 }
 
+bool FSentryCrashReporterDownloader::ReadInstalledVersion(FString& OutVersion) const
+{
+	TArray<FString> ExecPaths;
+
+	for (const FPlatform& Platform : Platforms)
+	{
+		ExecPaths.Add(GetThirdPartyPath(Platform.Name));
+	}
+
+	ExecPaths.Add(FPaths::Combine(FSentryModule::Get().GetBinariesPath(), CrashReporterExecName));
+
+	const FString ExpectedVersion = GetVersion();
+
+	// Stops at the first executable with an unexpected version so that it's the one reported
+	for (const FString& ExecPath : ExecPaths)
+	{
+		OutVersion = ReadFileVersion(ExecPath);
+
+		if (OutVersion != ExpectedVersion)
+		{
+			break;
+		}
+	}
+
+	return true;
+}
+
 FString FSentryCrashReporterDownloader::GetThirdPartyPath(const FString& Platform)
 {
 	return FPaths::Combine(GetPluginDir(), TEXT("Source"), TEXT("ThirdParty"), Platform, CrashReporterExecName);

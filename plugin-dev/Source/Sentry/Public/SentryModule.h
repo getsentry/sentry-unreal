@@ -44,6 +44,9 @@ public:
 	/** Gets plugin's version. */
 	static FString GetPluginVersion();
 
+	/** Gets version of the native SDK the plugin is linked with or an empty value if the current platform doesn't use it. */
+	static FString GetNativeSdkVersion();
+
 	/** Gets flag indicating whether plugin was downloaded from UE Marketplace. */
 	static bool IsMarketplaceVersion();
 

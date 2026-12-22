@@ -4,6 +4,7 @@
 #include "SentryEditorModule.h"
 
 #include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
@@ -151,7 +152,12 @@ ESentryDependencyStatus FSentryDependencyDownloader::GetStatus() const
 
 	if (IsAvailable())
 	{
-		return ESentryDependencyStatus::Ready;
+		if (!HasVersionMismatch())
+		{
+			return ESentryDependencyStatus::Ready;
+		}
+
+		return bLastDownloadFailed ? ESentryDependencyStatus::Failed : ESentryDependencyStatus::VersionMismatch;
 	}
 
 	return bLastDownloadFailed ? ESentryDependencyStatus::Failed : ESentryDependencyStatus::Missing;
@@ -159,15 +165,23 @@ ESentryDependencyStatus FSentryDependencyDownloader::GetStatus() const
 
 bool FSentryDependencyDownloader::IsAvailable() const
 {
-	// Files can be replaced manually at any time so their state is re-evaluated periodically
-	const double Now = FPlatformTime::Seconds();
-	if (InstalledCacheTime == 0.0 || Now - InstalledCacheTime > InstalledCacheLifetimeSec)
-	{
-		bInstalledCache = IsInstalled();
-		InstalledCacheTime = Now;
-	}
+	RefreshInstalledState();
 
 	return bInstalledCache;
+}
+
+bool FSentryDependencyDownloader::HasVersionMismatch() const
+{
+	RefreshInstalledState();
+
+	return bVersionMismatchCache;
+}
+
+FString FSentryDependencyDownloader::GetInstalledVersion() const
+{
+	RefreshInstalledState();
+
+	return InstalledVersionCache;
 }
 
 TOptional<float> FSentryDependencyDownloader::GetProgress() const
@@ -248,6 +262,19 @@ bool FSentryDependencyDownloader::HasExecutePermission(const FString& FilePath)
 #else
 	return true;
 #endif
+}
+
+FString FSentryDependencyDownloader::ReadFileVersion(const FString& FilePath)
+{
+#if PLATFORM_WINDOWS
+	const uint64 FileVersion = FPlatformMisc::GetFileVersion(FilePath);
+	if (FileVersion != 0)
+	{
+		return FString::Printf(TEXT("%d.%d.%d"), static_cast<int32>((FileVersion >> 48) & 0xFFFF), static_cast<int32>((FileVersion >> 32) & 0xFFFF), static_cast<int32>((FileVersion >> 16) & 0xFFFF));
+	}
+#endif
+
+	return FString();
 }
 
 void FSentryDependencyDownloader::HandleRequestProgress(int32 RequestIndex, int64 BytesReceived, int64 BytesTotal)
@@ -365,6 +392,23 @@ void FSentryDependencyDownloader::Fail(const FString& Error)
 {
 	LastError = Error;
 	Finish(ESentryDependencyDownloadResult::Failed);
+}
+
+void FSentryDependencyDownloader::RefreshInstalledState() const
+{
+	// Files can be replaced manually at any time so their state is re-evaluated periodically
+	const double Now = FPlatformTime::Seconds();
+	if (InstalledCacheTime != 0.0 && Now - InstalledCacheTime <= InstalledCacheLifetimeSec)
+	{
+		return;
+	}
+
+	bInstalledCache = IsInstalled();
+
+	InstalledVersionCache.Reset();
+	bVersionMismatchCache = bInstalledCache && ReadInstalledVersion(InstalledVersionCache) && InstalledVersionCache != GetVersion();
+
+	InstalledCacheTime = Now;
 }
 
 void FSentryDependencyDownloader::AbortRequests()

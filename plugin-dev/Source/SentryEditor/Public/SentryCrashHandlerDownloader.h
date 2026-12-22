@@ -19,6 +19,7 @@ public:
 protected:
 	virtual TArray<FSentryDependencyArtifact> GetArtifacts() const override;
 	virtual bool IsInstalled() const override;
+	virtual bool ReadInstalledVersion(FString& OutVersion) const override;
 
 private:
 	struct FPlatform
@@ -35,6 +36,7 @@ private:
 
 	static FString GetThirdPartyPath(const FPlatform& Platform, const FHandler& Handler);
 	static FString GetBinariesPath(const FPlatform& Platform, const FHandler& Handler);
+	static FString GetActiveHandlerPath();
 
 	static const FPlatform Platforms[];
 	static const FHandler Handlers[];
