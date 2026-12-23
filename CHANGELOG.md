@@ -23,6 +23,9 @@
 - Bump CLI from v4.8.0 to v4.9.0 ([#1785](https://github.com/getsentry/sentry-unreal/pull/1785))
   - [changelog](https://github.com/getsentry/toolkit/blob/main/packages/cli/CHANGELOG.md#490)
   - [diff](https://github.com/getsentry/toolkit/compare/cli@4.8.0...cli@4.9.0)
+- Bump Android Gradle Plugin from v6.29.0 to v6.30.0 ([#1789](https://github.com/getsentry/sentry-unreal/pull/1789))
+  - [changelog](https://github.com/getsentry/sentry-android-gradle-plugin/blob/main/CHANGELOG.md#6300)
+  - [diff](https://github.com/getsentry/sentry-android-gradle-plugin/compare/6.29.0...6.30.0)
 
 ## 1.29.0
 
