@@ -526,6 +526,11 @@ class SENTRY_API USentrySettings : public UObject
 	bool AttachScreenshot;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Enriching Events|Attachments",
+		Meta = (DisplayName = "Attach view hierarchy", ToolTip = "Attach the latest game viewport widget types and bounds to native crashes. Samples once per second without capturing widget text.",
+			SentryPlatforms = "Win64,Linux,Mac:Native,Consoles", SentryExperimental))
+	bool AttachViewHierarchy = false;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Enriching Events|Attachments",
 		Meta = (DisplayName = "Enable out-of-process screenshot capturing", ToolTip = "Flag indicating whether crash screenshots should be captured out-of-process by the native SDK using OS-level APIs instead of Unreal's Slate renderer. More reliable during crashes since it doesn't depend on the rendering pipeline being functional. Requires `Attach screenshots` to be enabled.",
 			EditCondition = "AttachScreenshot", SentryPlatforms = "Win64,Xbox", SentryExperimental))
 	bool EnableOutOfProcessScreenshots;
