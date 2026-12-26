@@ -10,6 +10,7 @@
 #include "Interface/SentrySubsystemInterface.h"
 
 class FGenericPlatformSentryAttachment;
+class FSentryViewHierarchy;
 class FGenericPlatformSentryScope;
 class FGenericPlatformSentryCrashReporter;
 class ISentryHint;
@@ -171,6 +172,7 @@ private:
 	TSharedPtr<FGenericPlatformSentryCrashReporter> crashReporter;
 
 	TSharedPtr<FGenericPlatformSentryAttachment> gameStateAttachment;
+	TSharedPtr<FSentryViewHierarchy> ViewHierarchy;
 
 	bool isEnabled;
 

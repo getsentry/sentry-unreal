@@ -13,6 +13,7 @@
 #include "GenericPlatformSentryTransaction.h"
 #include "GenericPlatformSentryTransactionContext.h"
 #include "GenericPlatformSentryUser.h"
+#include "SentryViewHierarchy.h"
 
 #include "SentryBeforeBreadcrumbHandler.h"
 #include "SentryBeforeLogHandler.h"
@@ -447,6 +448,14 @@ sentry_value_t FGenericPlatformSentrySubsystem::OnCrash(const sentry_ucontext_t*
 		CrashHint.AddAttachment(gameStateAttachment);
 	}
 
+	if (ViewHierarchy)
+	{
+		if (TSharedPtr<FGenericPlatformSentryAttachment> Snapshot = ViewHierarchy->TryGetSnapshot())
+		{
+			CrashHint.AddAttachment(Snapshot);
+		}
+	}
+
 	SetEventCrashType(event, ResolveCrashType());
 
 	if (bAssertMessageSet)
@@ -810,11 +819,21 @@ void FGenericPlatformSentrySubsystem::InitWithSettings(const USentrySettings* se
 		sentry_options_set_cache_max_age(options, settings->CacheMaxAge);
 	}
 
+	ViewHierarchy.Reset();
+	if (settings->AttachViewHierarchy && !IsRunningCommandlet() && !IsRunningDedicatedServer())
+	{
+		ViewHierarchy = MakeShared<FSentryViewHierarchy>();
+	}
+
 	int initResult = sentry_init(options);
 
 	UE_LOG(LogSentrySdk, Log, TEXT("Sentry initialization completed with result %d (0 on success)."), initResult);
 
 	isEnabled = initResult == 0 ? true : false;
+	if (isEnabled && ViewHierarchy)
+	{
+		FCoreDelegates::OnEndFrame.AddSP(ViewHierarchy.ToSharedRef(), &FSentryViewHierarchy::OnEndFrame);
+	}
 	isStackTraceEnabled = settings->AttachStacktrace;
 	isPiiAttachmentEnabled = settings->SendDefaultPii;
 
@@ -855,6 +874,7 @@ void FGenericPlatformSentrySubsystem::Close()
 	PooledCrashHint.Reset();
 
 	sentry_close();
+	ViewHierarchy.Reset();
 }
 
 bool FGenericPlatformSentrySubsystem::IsEnabled()
